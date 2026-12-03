@@ -9,6 +9,7 @@ const ASSETS = [
   'manifest.webmanifest',
   'css/styles.css',
   'js/app.js',
+  'js/nav-calc.js',
   'js/store.js',
   'js/ui.js',
   'js/grades.js',

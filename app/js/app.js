@@ -14,6 +14,7 @@ import { getState } from './store.js';
 import { initSync } from './sync.js';
 import { pwa } from './ui.js';
 import { RESUME_MAX_MS } from './timer.js';
+import { HOME, tabAction } from './nav-calc.js';
 
 const routes = {
   waga: { title: 'Masa ciała', render: renderWeight },
@@ -54,22 +55,63 @@ const UI_KEY = 'climbphone.ui';
 const RESTORE_MS = 30 * 60 * 1000;
 function restoreRoute() {
   const hash = location.hash.replace(/^#\/?/, '');
-  if (hash && hash !== 'waga') return; // ktoś otworzył konkretny adres
+  if (hash && hash !== HOME) return routes[hash] ? hash : HOME; // ktoś otworzył konkretny adres
   try {
     const run = JSON.parse(localStorage.getItem('climbphone.run') || 'null');
-    if (run && Date.now() - run.savedAt < RESUME_MAX_MS) return location.replace('#/timer');
+    if (run && Date.now() - run.savedAt < RESUME_MAX_MS) return 'timer';
     const att = JSON.parse(localStorage.getItem('climbphone.attempts') || 'null');
-    if (att && !att.endedAt && Date.now() - att.savedAt < 6 * 60 * 60 * 1000) return location.replace('#/proby');
+    if (att && !att.endedAt && Date.now() - att.savedAt < 6 * 60 * 60 * 1000) return 'proby';
     // Trening w toku (po „Zaczynam”) – checklista od razu po otwarciu, do 12 h.
     const ns = getState().nextSession;
-    if (ns?.startedAt && Date.now() - ns.startedAt < 12 * 60 * 60 * 1000) return location.replace('#/trening');
+    if (ns?.startedAt && Date.now() - ns.startedAt < 12 * 60 * 60 * 1000) return 'trening';
     const ui = JSON.parse(localStorage.getItem(UI_KEY) || 'null');
-    if (ui && routes[ui.route] && ui.route !== 'waga' && Date.now() - ui.at < RESTORE_MS) location.replace(`#/${ui.route}`);
+    if (ui && routes[ui.route] && Date.now() - ui.at < RESTORE_MS) return ui.route;
   } catch { /* brak pamięci – zostajemy na starcie */ }
+  return HOME;
 }
 
-restoreRoute();
-window.addEventListener('hashchange', navigate);
+// Przycisk Wstecz (Android): na dole historii zawsze Waga, zakładki podmieniają ekran zamiast dokładać kroki
+// (zasady w nav-calc.js). Głębokość wpisu trzymamy w history.state.d – przeżywa przeładowanie strony.
+let depth = 0;
+let pendingTab = null; // zakładka do pokazania po cofnięciu historii
+const currentKey = () => { const n = location.hash.replace(/^#\/?/, ''); return routes[n] ? n : HOME; };
+
+function initHistory() {
+  const d = history.state?.d;
+  if (typeof d === 'number') { depth = d; return; } // przeładowanie – historia już ułożona
+  const start = restoreRoute();
+  history.replaceState({ d: 0 }, '', `#/${HOME}`);
+  depth = 0;
+  if (start !== HOME) { history.pushState({ d: 1 }, '', `#/${start}`); depth = 1; }
+}
+
+function onHashChange() {
+  const d = history.state?.d;
+  if (typeof d === 'number') depth = d; // Wstecz albo cofnięcie przez zakładkę
+  else { depth += 1; history.replaceState({ d: depth }, ''); } // nowy krok (link w ekranie)
+  if (pendingTab) {
+    const t = pendingTab;
+    pendingTab = null;
+    if (currentKey() !== t) history.replaceState({ d: depth }, '', `#/${t}`);
+  }
+  navigate();
+}
+
+document.querySelector('.tabbar').addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-tab]');
+  if (!a) return;
+  e.preventDefault();
+  const target = a.dataset.tab;
+  const act = tabAction(depth, currentKey(), target);
+  if (act.type === 'push') location.hash = `#/${target}`;
+  else if (act.type === 'replace') { history.replaceState({ d: depth }, '', `#/${target}`); navigate(); }
+  else if (act.type === 'back') { pendingTab = target; history.go(-act.steps); }
+});
+
+initHistory();
+window.addEventListener('hashchange', onHashChange);
+// Cofnięcie na wpis z tym samym adresem nie wywołuje hashchange – wtedy dokańczamy przejście tutaj.
+window.addEventListener('popstate', () => setTimeout(() => { if (pendingTab) onHashChange(); }, 50));
 navigate();
 
 // Synchronizacja: łączymy się w tle (tylko gdy skonfigurowana i włączona na tym urządzeniu).
