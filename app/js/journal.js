@@ -7,7 +7,7 @@ import { weekKeyOf, shiftWeek } from './plan-calc.js';
 import { fmtAdded, fmtSets, bodyWeightOn, effortOptions } from './load-calc.js';
 import {
   exerciseCatalog, lastExercise, cleanExercises, exPct, fmtExSets, bestExSet, exKey, journalPickerGroups,
-  checklistStatus, performedSessions, cleanItems, isPlanned,
+  checklistStatus, performedSessions, cleanItems, isPlanned, syncPlanChecks,
 } from './exercises.js';
 import { findExercise, journalExerciseFrom, allExercises } from './library-calc.js';
 import { planSources, journalFromPlan } from './session-calc.js';
@@ -87,11 +87,11 @@ export function openJournalWith({ exercises = [], type = null, notes = '', field
   draftFields = fields; // np. data i czas z „Najbliższego treningu”
   pendingType = type;
   pendingNotes = notes;
-  draftItems = items.map((x) => ({ text: x.text ?? x, done: x.done ?? true }));
+  draftItems = items.map((x) => ({ text: x.text ?? x, done: x.done ?? true, ...(x.src ? { src: x.src } : {}) }));
   draftEx = exercises.map((exercise) => {
     const last = lastExercise(sessions, exercise.name);
     return last
-      ? { name: exercise.name, bodyweight: !!last.exercise.bodyweight, sets: structuredClone(last.exercise.sets) }
+      ? { name: exercise.name, bodyweight: !!last.exercise.bodyweight, sets: structuredClone(last.exercise.sets), ...(exercise.src ? { src: exercise.src } : {}) }
       : structuredClone(exercise);
   });
 }
@@ -284,8 +284,10 @@ export function renderJournal(view) {
       };
       update((s) => {
         const existing = s.sessions.find((x) => x.id === editingId);
+        const prev = existing ? structuredClone(existing) : null;
         if (existing) Object.assign(existing, data);
         else s.sessions.push({ id: uid(), created: Date.now(), ...data });
+        syncPlanChecks(s.planChecks, prev, data); // pozycje z planu tygodnia odhaczane razem z wpisem
       });
       toast(editingId ? 'Zapisano zmiany' : date > today() ? 'Zaplanowano trening' : 'Dodano trening');
       closeForm();
@@ -298,7 +300,9 @@ export function renderJournal(view) {
         const x = s.sessions.find((y) => y.id === id);
         const el = (kind === 'ex' ? x?.exercises : x?.items)?.[Number(i)];
         if (!el) return;
+        const prev = structuredClone(x);
         el.done = cb.checked;
+        syncPlanChecks(s.planChecks, prev, x);
         // Pierwsze odhaczone ćwiczenie z masą ciała: zamrażamy masę z dnia treningu (do % MC).
         if (kind === 'ex' && cb.checked && el.bodyweight && x.body_weight_kg == null) x.body_weight_kg = bodyWeightAt(x.date);
       });
@@ -310,7 +314,11 @@ export function renderJournal(view) {
     }));
     view.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
       if (!confirm('Usunąć ten trening?')) return;
-      update((s) => { s.sessions = s.sessions.filter((x) => x.id !== b.dataset.del); });
+      update((s) => {
+        // Usunięty wpis odznacza swoje pozycje w planie tygodnia (np. trening, którego nie było).
+        syncPlanChecks(s.planChecks, s.sessions.find((x) => x.id === b.dataset.del), null);
+        s.sessions = s.sessions.filter((x) => x.id !== b.dataset.del);
+      });
       render();
     }));
   }
@@ -357,9 +365,9 @@ export function renderJournal(view) {
         draftEx.push({ ...ex, sets: last ? last.exercise.sets.map((s) => ({ ...s })) : ex.sets, done: !planned() });
         added++;
       }
-      for (const text of got.items) {
+      for (const { text, src } of got.items) {
         if (draftItems.some((x) => x.text.toLowerCase() === text.toLowerCase())) continue;
-        draftItems.push({ text, done: !planned() });
+        draftItems.push({ text, src, done: !planned() });
         added++;
       }
       const typeSel = view.querySelector('#form [name="type"]');

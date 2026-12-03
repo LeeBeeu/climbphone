@@ -139,7 +139,8 @@ function setsFromText(text) {
 /**
  * Dzień planu (albo pula) do formularza dziennika: ćwiczenia z seriami jako ćwiczenia (serie z tekstu planu,
  * np. „3 × 8”, a bez nich domyślne z biblioteki), reszta jako pozycje bez serii; do tego podpowiedź rodzaju.
- * Zwraca { exercises: [{ name, bodyweight, sets }], items: [tekst], type }.
+ * Zwraca { exercises: [{ name, bodyweight, sets, src }], items: [{ text, src }], type };
+ * src – miejsce w planie tygodnia, żeby odhaczenie w dzienniku odhaczało też plan.
  */
 export function journalFromPlan(plan, week, part, { checks = {}, all = [] } = {}) {
   const list = itemsFromPlan(plan, week, part, { checks, all, idFn: () => '' });
@@ -148,10 +149,10 @@ export function journalFromPlan(plan, week, part, { checks = {}, all = [] } = {}
   const items = [];
   for (const i of list) {
     const ex = journalExerciseFrom(exOf(i) || {});
-    if (!ex) { items.push(i.text); continue; }
+    if (!ex) { items.push({ text: i.text, src: i.src }); continue; }
     const s = setsFromText(i.text.slice(exOf(i).name.length));
     if (s) ex.sets = Array.from({ length: s.sets }, () => ({ reps: s.reps, added_kg: 0, effort: null }));
-    exercises.push({ ...ex, setsFromPlan: !!s }); // setsFromPlan – serie z tekstu planu (nie zastępuj ostatnimi)
+    exercises.push({ ...ex, src: i.src, setsFromPlan: !!s }); // setsFromPlan – serie z tekstu planu (nie zastępuj ostatnimi)
   }
   return { exercises, items, type: dominantType({ place: 'gym', items: list }, exOf) };
 }
@@ -160,12 +161,13 @@ export function journalFromPlan(plan, week, part, { checks = {}, all = [] } = {}
 export function finishSummary(s, all, now = Date.now()) {
   const exOf = (i) => (i.exId ? all.find((e) => e.id === i.exId) : null);
   const done = s.items.filter((i) => i.done && !i.skipped);
-  const doneEx = done.map(exOf).filter(Boolean);
-  const exercises = doneEx.filter((e) => e.kind === 'sets').map(journalExerciseFrom);
+  // src – pozycja planu tygodnia: odznaczenie we wpisie dziennika odznaczy ją też w planie.
+  const withSrc = (i) => (i.src ? { src: i.src } : {});
+  const exercises = done.filter((i) => exOf(i)?.kind === 'sets').map((i) => ({ ...journalExerciseFrom(exOf(i)), ...withSrc(i) }));
   const skipped = s.items.filter((i) => i.skipped);
   const notDone = s.items.filter((i) => !i.done && !i.skipped);
   // Zrobione pozycje bez serii → odhaczone pozycje w dzienniku; pominięte i niezrobione – w notatce.
-  const doneItems = done.filter((i) => exOf(i)?.kind !== 'sets').map((i) => ({ text: i.text, done: true }));
+  const doneItems = done.filter((i) => exOf(i)?.kind !== 'sets').map((i) => ({ text: i.text, done: true, ...withSrc(i) }));
   const lines = [
     s.title ? `Trening: ${s.title}` : `Trening (${placeLabel(s.place).toLowerCase()})`,
     ...skipped.map((i) => `✗ pominięte: ${i.text}`),

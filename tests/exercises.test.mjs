@@ -88,3 +88,26 @@ test('zaplanowane i odhaczanie: status, statystyki bez planów i niezrobionych �
   const sessions = [{ id: '1', date: '2026-11-01', exercises: [pull([[5, 10]])] }, { id: '2', date: '2026-11-20', exercises: [{ ...pull([[5, 30]]), done: false }] }];
   assert.equal(lastExercise(sessions, 'Podciąganie').date, '2026-11-01');
 });
+
+test('dziennik odhacza plan tygodnia: odhaczenie, odznaczenie, usunięcie pozycji i wpisu', async () => {
+  const { syncPlanChecks, cleanItems, cleanExercises } = await import('../app/js/exercises.js');
+  const src = (key) => ({ planId: 'p1', week: '2026-W49', key });
+  const entry = {
+    exercises: cleanExercises([{ name: 'Pompki', sets: [{ reps: 10 }], done: true, src: src('0:Pompki') }]),
+    items: cleanItems([{ text: 'Moonboard', done: false, src: src('0:Moonboard') }, { text: 'Bez planu', done: true }]),
+  };
+  assert.deepEqual(entry.items[0].src, src('0:Moonboard'));
+  const checks = { 'p1|2026-W49': { '0:Moonboard': true, '1:Inne': true } };
+  syncPlanChecks(checks, null, entry);
+  assert.deepEqual(checks['p1|2026-W49'], { '0:Pompki': true, '1:Inne': true });
+  // Pozycja usunięta z wpisu przy edycji → odznaczona w planie.
+  const edited = { exercises: [], items: entry.items };
+  syncPlanChecks(checks, entry, edited);
+  assert.deepEqual(checks['p1|2026-W49'], { '1:Inne': true });
+  // Usunięty wpis.
+  edited.items[0].done = true;
+  syncPlanChecks(checks, null, edited);
+  syncPlanChecks(checks, edited, null);
+  assert.deepEqual(checks['p1|2026-W49'], { '1:Inne': true });
+  assert.deepEqual(cleanItems([{ text: 'x', src: { planId: 1 } }]), [{ text: 'x', done: true }]);
+});

@@ -64,8 +64,33 @@ export function performedSessions(sessions, todayKey) {
 export function cleanItems(list) {
   const seen = new Set();
   return (list || [])
-    .map((x) => ({ text: String(x.text || '').trim(), done: x.done !== false }))
+    .map((x) => ({ text: String(x.text || '').trim(), done: x.done !== false, ...srcOf(x) }))
     .filter((x) => x.text && !seen.has(x.text.toLowerCase()) && seen.add(x.text.toLowerCase()));
+}
+
+// Źródło pozycji w planie tygodnia: { planId, week, key } – tylko poprawne, inaczej nic.
+const srcOf = (x) => (x?.src && typeof x.src.planId === 'string' && typeof x.src.week === 'string' && typeof x.src.key === 'string'
+  ? { src: { planId: x.src.planId, week: x.src.week, key: x.src.key } } : {});
+
+const srcEntries = (s) => (s ? [...(s.exercises || []), ...(s.items || [])].filter((x) => srcOf(x).src) : []);
+
+/**
+ * Odhaczenia planu tygodnia zgodne z wpisem w dzienniku. Pozycje wpisu ze źródłem w planie (`src`):
+ * zrobione → odhaczone w planie, niezrobione → odznaczone. `prev` – wpis przed zmianą (albo usunięty wpis
+ * przy `next` = null): jego pozycje, których już nie ma, też są odznaczane. Zmienia `planChecks` w miejscu.
+ */
+export function syncPlanChecks(planChecks, prev, next) {
+  const k = (src) => `${src.planId}|${src.week}`;
+  const keep = new Set(srcEntries(next).map((x) => `${k(x.src)}#${x.src.key}`));
+  for (const x of srcEntries(prev)) {
+    if (keep.has(`${k(x.src)}#${x.src.key}`)) continue;
+    if (planChecks[k(x.src)]) delete planChecks[k(x.src)][x.src.key];
+  }
+  for (const x of srcEntries(next)) {
+    const checks = (planChecks[k(x.src)] ||= {});
+    if (x.done !== false) checks[x.src.key] = true; else delete checks[x.src.key];
+  }
+  return planChecks;
 }
 
 // Lista „+ Dodaj ćwiczenie” w dzienniku: cała biblioteka (z własnymi) w kategoriach, a na początku
@@ -120,6 +145,7 @@ export function cleanExercises(list) {
       name: String(ex.name).trim(),
       bodyweight: !!ex.bodyweight,
       done: ex.done !== false,
+      ...srcOf(ex),
       sets: (ex.sets || [])
         .map((s) => ({
           reps: Math.round(Number(s.reps)),

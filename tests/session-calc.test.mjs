@@ -109,6 +109,8 @@ test('dzień planu do dziennika: ćwiczenia z seriami i pozycje bez serii', () =
   assert.equal(out.exercises[0].setsFromPlan, true);
   assert.equal(out.exercises[1].setsFromPlan, false); // „4 × 10 s” to czas, nie serie
   assert.equal(out.exercises[1].sets.length, journalExerciseFrom(sets[1]).sets.length);
-  assert.deepEqual(out.items, [planItemText(timer), 'Własna pozycja']);
+  assert.deepEqual(out.items.map((i) => i.text), [planItemText(timer), 'Własna pozycja']);
+  assert.deepEqual(out.items[1].src, { planId: 'p2', week, key: '0:Własna pozycja' });
+  assert.equal(out.exercises[0].src.planId, 'p2');
   assert.ok(out.type);
 });
