@@ -45,7 +45,11 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 - **`data/` nigdy nie trafia do repozytorium** (jest w `.gitignore`): prywatne dane użytkownika – eksport
   przejść z 8a.nu, eksport wagi z Libry, plan treningowy w formacie do wklejenia. Nie wpisuj ich treści do plików w repo.
 - Repozytorium jest **publiczne**: żadnych adresów e-mail, nazwisk, danych osobowych ani ścieżek z komputera użytkownika.
-- **Wspólna domena z inną aplikacją użytkownika (Rachunki, `leebeeu.github.io/rachunki/`)**: ClimbPhone rusza wyłącznie
+- **Osobne repozytorium, ale wspólna domena z inną aplikacją użytkownika (Rachunki)**: Rachunki mają własne
+  repozytorium (`LeeBeeu/rachunki`), lecz GitHub Pages publikuje oba projekty pod tą samą domeną
+  `leebeeu.github.io` (`/climbphone/` i `/rachunki/`). Przeglądarka rozróżnia aplikacje po domenie, nie po
+  podkatalogu, więc localStorage i pamięci podręczne service workera są wspólne. Zasada przestanie obowiązywać
+  dopiero, gdy któraś aplikacja dostanie własną domenę. Dlatego ClimbPhone rusza wyłącznie
   własne pamięci podręczne (`climbphone-…`, usuwane w `activate` service workera) i własne klucze localStorage
   (`climbphone.*`). Nigdy `localStorage.clear()` ani kasowania cudzych cache'y. Firebase inicjalizujemy z nazwą
   aplikacji `'climbphone'`.
