@@ -23,7 +23,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
   `normalize()` uzupełnia brakujące pola domyślnymi. Nowa kolekcja = dopisz ją do `defaults()` w store.js
   **i** do `COLLECTIONS`/`MAPS`/`SINGLES` w `app/js/sync-calc.js`, inaczej nie będzie synchronizowana.
 - Logika obliczeń w czystych modułach `*-calc.js` (bez DOM) z testami; ekrany w modułach bez `-calc`.
-- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 113 testów.
+- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 114 testów.
 - Podgląd: `npm start` (= `node server.cjs`, port 5173); konfiguracja podglądu w `.claude/launch.json`.
 - Biblioteka ćwiczeń (`app/js/library-data.js`, ok. 91 ćwiczeń) – opisy **własnymi słowami**; nie kopiujemy
   treści Crimpd ani innych aplikacji (są chronione, a repozytorium jest publiczne).
@@ -76,10 +76,15 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v26 (3.12.2026, potwierdzona na telefonie): w dzienniku pole „📋 Dodaj dzień z planu” – dni planu
+  z tygodnia daty treningu; ćwiczenia z seriami do listy ćwiczeń (serie z tekstu „3 × 8”), reszta bez serii
+  (`journalFromPlan` w `session-calc.js`). Odhaczenie w dzienniku nie odhacza planu tygodnia (robi to tylko
+  „Zakończ i zapisz” w Najbliższym treningu).
 - Wersja v25: synchronizacja Firebase opublikowana. Domena `leebeeu.github.io` jest już dodana w Firebase
   (Authentication → Authorized domains). Do zrobienia przez użytkownika: pierwsze logowanie na **telefonie**
   (wyśle wszystkie dane do pustej chmury), potem na komputerze z wyborem **„Zastąp danymi z chmury”**.
 - Plan treningowy grudzień 2026 – luty 2027 jest w `data/plan-grudzien-luty.txt` (format „Wklej plan z tekstu”).
-  Opcjonalnie: przerobić sesje na boardzie na ćwiczenia Moonboard (użytkownik może trenować na Moonboardzie).
+  Wersja z sesją C (czwartek) i testami boulderowymi na Moonboardzie: `data/plan-grudzien-luty-moonboard.txt`
+  (wczytuje się bez błędów; użytkownik wkleja ją sam w Plany → Wklej plan z tekstu).
 - Etap 4 (odłożony przez użytkownika): tensjometr Tindeq, sesja wspinania na żywo, GPS, zdjęcia przy drogach.
 - Otwarta decyzja: masa mięśniowa z Libry.
