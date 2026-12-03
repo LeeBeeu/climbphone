@@ -76,6 +76,9 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v29 (3.12.2026): przycisk Wstecz na Androidzie – historia płytka (`nav-calc.js`, `history.state.d`):
+  na dole zawsze Waga, zakładki dolnego paska podmieniają ekran, podstrony (Biblioteka, Ustawienia…) dokładają
+  krok. Z zakładki: Wstecz → Waga → wyjście z aplikacji. Aplikacja nie może sama się zamknąć (`window.close()`).
 - Wersja v28 (3.12.2026, potwierdzona na telefonie): kalendarz w dzienniku pokazuje stan treningu
   (`sessionStatus` w `exercises.js`): kropka pełna – zrobiony, połówka – częściowo, pusta – zaplanowany
   albo nieodhaczony; żółta kropka w rogu dnia – do odhaczenia; w widoku tygodnia ✓ / ◐ 1/3 / ○ 0/2 / 📅.
