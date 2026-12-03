@@ -1,0 +1,81 @@
+# ClimbPhone – instrukcja dla Claude
+
+Polska aplikacja PWA do treningów wspinaczkowych (waga, timer chwytotablicy, dziennik, testy siły, przejścia,
+plany, biblioteka ćwiczeń, synchronizacja). Opublikowana na https://leebeeu.github.io/climbphone/ (GitHub Pages
+z publicznego repozytorium LeeBeeu/climbphone), zainstalowana na telefonie (Samsung, Android) użytkownika.
+
+Pełna lista funkcji i ich stan: [docs/specyfikacja.md](docs/specyfikacja.md). Struktura plików: [README.md](README.md).
+Synchronizacja: [docs/firebase.md](docs/firebase.md).
+
+## Współpraca z użytkownikiem
+
+- Rozmowa i cały interfejs aplikacji **po polsku**; teksty w aplikacji krótkie, konkretne, bez żargonu.
+- Użytkownik testuje na telefonie i potwierdza („Działa na telefonie”). Kolejność pracy: zmiana → testy →
+  sprawdzenie w podglądzie (także szerokość 375 px, bez poziomego przewijania) → pytanie o publikację →
+  publikacja dopiero po zgodzie („Tak, opublikuj”) → sprawdzenie, że strona ma nową wersję.
+- Nigdy nie wpisujemy haseł ani nie logujemy się za użytkownika (Google, Firebase, GitHub) – robi to sam.
+
+## Technika
+
+- Czysty JavaScript (moduły ES), **bez kroku budowania**. Kod w `app/`, testy w `tests/`.
+- Router na `location.hash` (`app/js/app.js`, mapa `routes`; `tab` = zakładka podświetlona na dolnym pasku).
+- Cały stan w jednym obiekcie w localStorage `climbphone.v1` (`app/js/store.js`): `getState()`, `update(mutator)`,
+  `normalize()` uzupełnia brakujące pola domyślnymi. Nowa kolekcja = dopisz ją do `defaults()` w store.js
+  **i** do `COLLECTIONS`/`MAPS`/`SINGLES` w `app/js/sync-calc.js`, inaczej nie będzie synchronizowana.
+- Logika obliczeń w czystych modułach `*-calc.js` (bez DOM) z testami; ekrany w modułach bez `-calc`.
+- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 113 testów.
+- Podgląd: `npm start` (= `node server.cjs`, port 5173); konfiguracja podglądu w `.claude/launch.json`.
+- Biblioteka ćwiczeń (`app/js/library-data.js`, ok. 91 ćwiczeń) – opisy **własnymi słowami**; nie kopiujemy
+  treści Crimpd ani innych aplikacji (są chronione, a repozytorium jest publiczne).
+
+## Publikacja (GitHub Pages)
+
+1. W `app/sw.js` podbij `VERSION` (np. `'v25'` → `'v26'`) – bez tego telefon nie pobierze nowych plików.
+   Każdy nowy plik JS dopisz do listy `ASSETS` w tym samym pliku.
+2. Commit z autorem `LeeBeeu <LeeBeeu@users.noreply.github.com>` (adres prywatny nie może trafić do repozytorium):
+   `git -c user.name=LeeBeeu -c user.email=LeeBeeu@users.noreply.github.com commit …`
+3. `git push` na `main` → workflow `.github/workflows/pages.yml` publikuje folder `app/` (ok. 1 min).
+   Bywa błąd GitHuba „No artifacts named github-pages” – workflow sam czeka 30 s i ponawia wdrożenie.
+4. Sprawdź, że https://leebeeu.github.io/climbphone/sw.js zawiera nowe `VERSION`. GitHub Pages wysyła
+   `Cache-Control: max-age=600`, dlatego service worker pobiera pliki z `cache: 'no-cache'`, a aplikacja
+   pokazuje pasek „Jest nowa wersja – Odśwież”.
+
+## Twarde zasady
+
+- **`data/` nigdy nie trafia do repozytorium** (jest w `.gitignore`): prywatne dane użytkownika – eksport
+  przejść z 8a.nu, eksport wagi z Libry, plan treningowy w formacie do wklejenia. Nie wpisuj ich treści do plików w repo.
+- Repozytorium jest **publiczne**: żadnych adresów e-mail, nazwisk, danych osobowych ani ścieżek z komputera użytkownika.
+- **Wspólna domena z inną aplikacją użytkownika (Rachunki, `leebeeu.github.io/rachunki/`)**: ClimbPhone rusza wyłącznie
+  własne pamięci podręczne (`climbphone-…`, usuwane w `activate` service workera) i własne klucze localStorage
+  (`climbphone.*`). Nigdy `localStorage.clear()` ani kasowania cudzych cache'y. Firebase inicjalizujemy z nazwą
+  aplikacji `'climbphone'`.
+
+## Synchronizacja (Firebase)
+
+- Projekt Firebase `climbphone-93114` (konfiguracja w `app/js/firebase-config.js` – wartości nie są tajne,
+  dostęp chronią reguły `firestore.rules`: każdy widzi tylko `users/{swój uid}/…`).
+- Model **local-first**: localStorage jest głównym magazynem, chmura to kopia i most między urządzeniami.
+  Rekord = jeden wpis (klucz `kolekcja~id`), wykrywanie zmian po skrócie treści, kolejka niewysłanych zmian
+  w `climbphone.sync`, konflikt: wygrywa nowsza zmiana (czas z urządzenia), usunięcia jako znacznik `deleted`.
+- **Wysyłanie czeka na pierwsze pełne pobranie z chmury** (`pulled` w `app/js/sync.js`). Bez tego przy
+  „Połącz” lokalna wersja wpisu nadpisywała nowszą z chmury – błąd znaleziony i naprawiony w testach.
+- Pierwsze logowanie na urządzeniu z danymi, gdy chmura nie jest pusta: okno „Połącz” / „Zastąp danymi z chmury”.
+- Zdjęcia (Etap 4) wymagałyby Firebase Storage = płatny plan Blaze – na razie poza zakresem.
+
+## Sposób pracy w tym projekcie (sprawdzone)
+
+- Testy w podglądzie: przed wstawieniem danych testowych zapisz kopię `localStorage['climbphone.v1']`
+  (np. pod kluczem `cp.testbackup`) i przywróć ją po teście; dane testowe w chmurze też usuń.
+- Edycje plików przez narzędzie Edit albo skrypt Pythona zapisany jako plik. Heredoki w bashu wielokrotnie
+  psuły się na wyrażeniach regularnych, backtickach i cudzysłowach (a na Windows także na kodowaniu znaków).
+- Pliki docx czytamy skryptem Pythona (zipfile + `word/document.xml`), bez dodatkowych bibliotek.
+
+## Stan i otwarte sprawy (grudzień 2026)
+
+- Wersja v25: synchronizacja Firebase opublikowana. Domena `leebeeu.github.io` jest już dodana w Firebase
+  (Authentication → Authorized domains). Do zrobienia przez użytkownika: pierwsze logowanie na **telefonie**
+  (wyśle wszystkie dane do pustej chmury), potem na komputerze z wyborem **„Zastąp danymi z chmury”**.
+- Plan treningowy grudzień 2026 – luty 2027 jest w `data/plan-grudzien-luty.txt` (format „Wklej plan z tekstu”).
+  Opcjonalnie: przerobić sesje na boardzie na ćwiczenia Moonboard (użytkownik może trenować na Moonboardzie).
+- Etap 4 (odłożony przez użytkownika): tensjometr Tindeq, sesja wspinania na żywo, GPS, zdjęcia przy drogach.
+- Otwarta decyzja: masa mięśniowa z Libry.

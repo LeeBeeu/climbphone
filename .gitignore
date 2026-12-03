@@ -2,6 +2,7 @@
 data/
 
 # Lokalne ustawienia Claude Code
-.claude/
+.claude/*
+!.claude/launch.json
 
 node_modules/
