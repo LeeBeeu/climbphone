@@ -23,7 +23,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
   `normalize()` uzupełnia brakujące pola domyślnymi. Nowa kolekcja = dopisz ją do `defaults()` w store.js
   **i** do `COLLECTIONS`/`MAPS`/`SINGLES` w `app/js/sync-calc.js`, inaczej nie będzie synchronizowana.
 - Logika obliczeń w czystych modułach `*-calc.js` (bez DOM) z testami; ekrany w modułach bez `-calc`.
-- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 114 testów.
+- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 116 testów.
 - Podgląd: `npm start` (= `node server.cjs`, port 5173); konfiguracja podglądu w `.claude/launch.json`.
 - Biblioteka ćwiczeń (`app/js/library-data.js`, ok. 91 ćwiczeń) – opisy **własnymi słowami**; nie kopiujemy
   treści Crimpd ani innych aplikacji (są chronione, a repozytorium jest publiczne).
@@ -76,10 +76,16 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v26 (3.12.2026, potwierdzona na telefonie): w dzienniku pole „📋 Dodaj dzień z planu” – dni planu
+- Wersja v28 (3.12.2026, potwierdzona na telefonie): kalendarz w dzienniku pokazuje stan treningu
+  (`sessionStatus` w `exercises.js`): kropka pełna – zrobiony, połówka – częściowo, pusta – zaplanowany
+  albo nieodhaczony; żółta kropka w rogu dnia – do odhaczenia; w widoku tygodnia ✓ / ◐ 1/3 / ○ 0/2 / 📅.
+- Wersja v27 (potwierdzona na telefonie): odhaczanie w dzienniku odhacza też plan tygodnia. Pozycje dodane
+  z planu mają `src: { planId, week, key }` (zachowywane w `cleanItems`/`cleanExercises`, także we wpisach
+  z „Zakończ i zapisz”); `syncPlanChecks(planChecks, prev, next)` przy zapisie, odhaczeniu na liście
+  i usunięciu wpisu (usunięcie odznacza). Starsze wpisy bez `src` planu nie ruszają.
+- Wersja v26 (potwierdzona na telefonie): w dzienniku pole „📋 Dodaj dzień z planu” – dni planu
   z tygodnia daty treningu; ćwiczenia z seriami do listy ćwiczeń (serie z tekstu „3 × 8”), reszta bez serii
-  (`journalFromPlan` w `session-calc.js`). Odhaczenie w dzienniku nie odhacza planu tygodnia (robi to tylko
-  „Zakończ i zapisz” w Najbliższym treningu).
+  (`journalFromPlan` w `session-calc.js`).
 - Wersja v25: synchronizacja Firebase opublikowana. Domena `leebeeu.github.io` jest już dodana w Firebase
   (Authentication → Authorized domains). Do zrobienia przez użytkownika: pierwsze logowanie na **telefonie**
   (wyśle wszystkie dane do pustej chmury), potem na komputerze z wyborem **„Zastąp danymi z chmury”**.
