@@ -111,3 +111,14 @@ test('dziennik odhacza plan tygodnia: odhaczenie, odznaczenie, usunięcie pozycj
   assert.deepEqual(checks['p1|2026-W49'], { '1:Inne': true });
   assert.deepEqual(cleanItems([{ text: 'x', src: { planId: 1 } }]), [{ text: 'x', done: true }]);
 });
+
+test('stan treningu w kalendarzu', async () => {
+  const { sessionStatus } = await import('../app/js/exercises.js');
+  const t = '2026-12-03';
+  const it = (...done) => done.map((d) => ({ text: 'x', done: d }));
+  assert.equal(sessionStatus({ date: '2026-12-04', items: it(true) }, t), 'planned');
+  assert.equal(sessionStatus({ date: t, items: it(true, true) }, t), 'done');
+  assert.equal(sessionStatus({ date: '2026-12-01' }, t), 'done'); // wpis bez listy
+  assert.equal(sessionStatus({ date: '2026-12-01', items: it(true, false) }, t), 'partial');
+  assert.equal(sessionStatus({ date: '2026-12-01', items: it(false), exercises: [{ name: 'P', done: false }] }, t), 'todo');
+});

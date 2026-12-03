@@ -7,8 +7,10 @@ import { weekKeyOf, shiftWeek } from './plan-calc.js';
 import { fmtAdded, fmtSets, bodyWeightOn, effortOptions } from './load-calc.js';
 import {
   exerciseCatalog, lastExercise, cleanExercises, exPct, fmtExSets, bestExSet, exKey, journalPickerGroups,
-  checklistStatus, performedSessions, cleanItems, isPlanned, syncPlanChecks,
+  checklistStatus, performedSessions, cleanItems, isPlanned, syncPlanChecks, sessionStatus,
 } from './exercises.js';
+
+const STATUS_TEXT = { planned: 'zaplanowany', done: 'zrobiony', partial: 'częściowo odhaczony', todo: 'nieodhaczony' };
 import { findExercise, journalExerciseFrom, allExercises } from './library-calc.js';
 import { planSources, journalFromPlan } from './session-calc.js';
 
@@ -496,9 +498,20 @@ export function renderJournal(view) {
       const s = statusOf(week);
       return s ? `<span class="wk-status ${s}" title="Plan: ${STATUS_LABELS[s]}"></span>` : '';
     };
-    // Zaplanowane (data w przyszłości) – kropka z obwódką zamiast wypełnionej.
-    const dots = (list) => list.slice(0, 3).map((s) => (s.date > todayKey ? `<i class="pl" style="border-color:${typeColor(s.type)}"></i>` : `<i style="background:${typeColor(s.type)}"></i>`)).join('')
+    // Kropka w kolorze rodzaju: pełna – zrobiony, połówka – częściowo, pusta – zaplanowany albo nieodhaczony.
+    // Dzień z minionym, nie w pełni odhaczonym treningiem dostaje żółty znacznik w rogu (jak „do odhaczenia” na liście).
+    const dots = (list) => list.slice(0, 3).map((s) => `<i class="st-${sessionStatus(s, todayKey)}" style="--c:${typeColor(s.type)}"></i>`).join('')
       + (list.length > 3 ? '<b>+</b>' : '');
+    const hasTodo = (list) => list.some((s) => ['todo', 'partial'].includes(sessionStatus(s, todayKey)));
+    const dayStatusText = (list) => list.map((s) => STATUS_TEXT[sessionStatus(s, todayKey)]).join(', ');
+    // Tydzień: stan obok rodzaju, np. „✓”, „◐ 2/5”, „📅”.
+    const tagStatus = (s) => {
+      const st = sessionStatus(s, todayKey);
+      const c = checklistStatus(s);
+      if (st === 'planned') return '📅 ';
+      if (st === 'done') return c.total ? '✓ ' : '';
+      return `<span class="cal-todo">${st === 'partial' ? '◐' : '○'} ${c.done}/${c.total}</span> `;
+    };
     let body;
     if (calScope === 'month') {
       const grid = monthGrid(cal.year, cal.month);
@@ -512,8 +525,8 @@ export function renderJournal(view) {
           ${grid.map((w) => `<span class="cal-wk">${Number(w.week.split('-W')[1])}${statusDot(w.week)}</span>
             ${w.days.map((d) => {
               const list = byDate[d] || [];
-              return `<button class="cal-day ${d.startsWith(ym) ? '' : 'other'} ${d === todayKey ? 'today' : ''} ${d === selDay ? 'sel' : ''}"
-                data-day="${d}" aria-label="${fmtDate(d)}: ${list.length} ${list.length === 1 ? 'trening' : 'treningów'}">
+              return `<button class="cal-day ${d.startsWith(ym) ? '' : 'other'} ${d === todayKey ? 'today' : ''} ${d === selDay ? 'sel' : ''} ${hasTodo(list) ? 'has-todo' : ''}"
+                data-day="${d}" aria-label="${fmtDate(d)}: ${list.length} ${list.length === 1 ? 'trening' : 'treningów'}${list.length ? ` (${dayStatusText(list)})` : ''}">
                 <span>${Number(d.slice(8))}</span><span class="cal-dots">${dots(list)}</span></button>`;
             }).join('')}`).join('')}
         </div>`;
@@ -527,7 +540,7 @@ export function renderJournal(view) {
           const list = byDate[d] || [];
           return `<li><button class="item cal-wrow ${d === todayKey ? 'today' : ''}" data-day="${d}">
             <span class="cal-wd">${parseDate(d).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-            <span>${list.length ? list.map((s) => `<span class="cal-tag" style="border-color:${typeColor(s.type)}">${esc(s.type)} · ${fmtMinutes(Number(s.duration) || 0)}</span>`).join(' ')
+            <span>${list.length ? list.map((s) => `<span class="cal-tag" style="border-color:${typeColor(s.type)}">${tagStatus(s)}${esc(s.type)} · ${fmtMinutes(Number(s.duration) || 0)}</span>`).join(' ')
               : '<small class="muted">odpoczynek</small>'}</span></button></li>`;
         }).join('')}</ul>`;
     }
@@ -543,6 +556,8 @@ export function renderJournal(view) {
         </div>
         ${body}
         <p class="muted legend">${used.slice(0, 9).map((t) => `<span class="lg-type" style="background:${typeColor(t)}"></span>${esc(t)}`).join(' ')}</p>
+        <p class="muted legend cal-legend"><i class="st-done"></i>zrobiony <i class="st-partial"></i>częściowo
+          <i class="st-planned"></i>zaplanowany <span class="lg-todo"></span>do odhaczenia</p>
         <p class="muted legend"><span class="wk-status done"></span>plan wykonany <span class="wk-status partial"></span>częściowo
           <span class="wk-status missed"></span>pominięty</p>
       </section>

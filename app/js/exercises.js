@@ -53,6 +53,17 @@ export function checklistStatus(s) {
   return { done, total: all.length, open: all.length - done };
 }
 
+/**
+ * Stan treningu do kalendarza: 'planned' – data w przyszłości; 'done' – wszystko odhaczone (albo wpis bez
+ * listy); 'partial' – część odhaczona; 'todo' – minął, a nic nie odhaczone.
+ */
+export function sessionStatus(s, todayKey) {
+  if (s.date > todayKey) return 'planned';
+  const c = checklistStatus(s);
+  if (!c.open) return 'done';
+  return c.done ? 'partial' : 'todo';
+}
+
 // Treningi do statystyk: bez zaplanowanych (data w przyszłości) i bez nieodhaczonych ćwiczeń.
 export function performedSessions(sessions, todayKey) {
   return sessions

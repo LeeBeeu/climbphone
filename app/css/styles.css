@@ -735,7 +735,16 @@ details[open] summary { margin-bottom: 8px; }
 .jl-line.open span { color: var(--muted); }
 .ex-done { gap: 8px; }
 .ex-done strong { font-size: 15px; }
-.cal-dots i.pl { background: transparent; border: 2px solid; width: 7px; height: 7px; box-sizing: border-box; }
+/* Stan treningu w kalendarzu: kolor rodzaju w --c; pełna – zrobiony, połówka – częściowo, pusta – zaplanowany / nieodhaczony. */
+.cal-dots i, .cal-legend i { --c: var(--muted); width: 8px; height: 8px; box-sizing: border-box; border: 2px solid var(--c); background: var(--c); }
+.cal-dots i.st-partial, .cal-legend i.st-partial { background: linear-gradient(90deg, var(--c) 50%, transparent 50%); }
+.cal-dots i.st-planned, .cal-dots i.st-todo, .cal-legend i.st-planned { background: transparent; }
+.cal-legend i { display: inline-block; border-radius: 50%; vertical-align: middle; margin: 0 3px 0 8px; }
+.cal-day { position: relative; }
+.cal-day.has-todo::after, .lg-todo { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--fl); }
+.cal-day.has-todo::after { position: absolute; top: 3px; right: 3px; }
+.lg-todo { display: inline-block; vertical-align: middle; margin: 0 3px 0 8px; }
+.cal-todo { background: var(--fl); color: #2a2000; border-radius: 4px; padding: 0 4px; font-weight: 600; }
 
 /* Okno wyboru (synchronizacja – pierwsze logowanie) */
 .modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55); }
