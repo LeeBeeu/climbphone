@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   newSession, matchExercise, planSources, itemsFromPlan, itemsFromWorkout, itemFromText,
-  sessionProgress, moveItem, elapsedMinutes, finishSummary, gearFor, DEFAULT_GEAR, matchPreset,
+  sessionProgress, moveItem, elapsedMinutes, finishSummary, gearFor, DEFAULT_GEAR, matchPreset, journalFromPlan,
 } from '../app/js/session-calc.js';
-import { LIBRARY, WORKOUTS, planItemText, byId } from '../app/js/library-calc.js';
+import { LIBRARY, WORKOUTS, planItemText, byId, journalExerciseFrom } from '../app/js/library-calc.js';
 
 let n = 0;
 const idFn = () => `i${++n}`;
@@ -92,4 +92,23 @@ test('rodzaj treningu ze zrobionych pozycji, bez rozgrzewki', () => {
   const s = { place: 'gym', title: '', date: '2026-11-19', items: [it('Rozgrzewka: 15 min'), it('Bouldering'), it('Timer: Max hangs 10 s', false)] };
   assert.equal(finishSummary(s, LIBRARY).type, 'Bouldering');
   assert.equal(finishSummary({ ...s, items: [it('Coś', false)], place: 'home' }, LIBRARY).type, 'Siła / ogólnorozwojówka');
+});
+
+test('dzień planu do dziennika: ćwiczenia z seriami i pozycje bez serii', () => {
+  const sets = LIBRARY.filter((e) => e.kind === 'sets');
+  const timer = LIBRARY.find((e) => e.kind === 'timer');
+  const p = { id: 'p2', name: 'Plan', days: [{ name: 'Pon', items: [
+    `${sets[0].name} – 3 × 8`,
+    `${sets[1].name} – 4 × 10 s`,
+    planItemText(timer),
+    'Własna pozycja',
+  ] }], pool: [], weeks: {} };
+  const out = journalFromPlan(p, week, 'd0', { all: LIBRARY });
+  assert.deepEqual(out.exercises.map((e) => e.name), [sets[0].name, sets[1].name]);
+  assert.deepEqual(out.exercises[0].sets.map((s) => s.reps), [8, 8, 8]);
+  assert.equal(out.exercises[0].setsFromPlan, true);
+  assert.equal(out.exercises[1].setsFromPlan, false); // „4 × 10 s” to czas, nie serie
+  assert.equal(out.exercises[1].sets.length, journalExerciseFrom(sets[1]).sets.length);
+  assert.deepEqual(out.items, [planItemText(timer), 'Własna pozycja']);
+  assert.ok(out.type);
 });

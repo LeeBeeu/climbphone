@@ -54,6 +54,7 @@ export function journalType(e) {
   if (!e) return null;
   if (e.cat === 'fingers') return 'Chwytotablica';
   if (e.equip.includes('campus')) return 'Kampus';
+  if (e.equip.includes('moonboard') || e.equip.includes('systemboard')) return 'Bouldering';
   if (e.cat === 'mobility') return 'Mobilność / rozciąganie';
   if (['strength', 'core', 'antagonist', 'warmup'].includes(e.cat)) return 'Siła / ogólnorozwojówka';
   if (e.cat === 'endurance') return 'Wytrzymałość / ARC';

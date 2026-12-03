@@ -9,7 +9,8 @@ import {
   exerciseCatalog, lastExercise, cleanExercises, exPct, fmtExSets, bestExSet, exKey, journalPickerGroups,
   checklistStatus, performedSessions, cleanItems, isPlanned,
 } from './exercises.js';
-import { findExercise, journalExerciseFrom } from './library-calc.js';
+import { findExercise, journalExerciseFrom, allExercises } from './library-calc.js';
+import { planSources, journalFromPlan } from './session-calc.js';
 
 // Obciążenie zapisane z timera: „+5 kg · 106% MC (MC 80,8 kg)”.
 function hangLoadHtml(l) {
@@ -135,6 +136,9 @@ function formHtml(s) {
           ${pickerGroups.map((g) => `<optgroup label="${esc(g.label)}">${g.options.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</optgroup>`).join('')}
           <option value="__new">Inne ćwiczenie…</option>
         </select>
+      </label>
+      <label class="field" id="planPickBox" hidden><span class="sr-only">Dodaj dzień z planu</span>
+        <select id="planPick"></select>
       </label>
       <div class="add-row"><input id="itemText" maxlength="120" placeholder="Pozycja bez serii, np. 3 drogi 6c+ OS"><button type="button" class="btn small" id="itemAdd">＋</button></div>
       <label class="field"><span>Notatki</span>
@@ -316,13 +320,56 @@ export function renderJournal(view) {
     const dateInput = view.querySelector('#form [name="date"]');
     const itemsEl = view.querySelector('#itemList');
     const planned = () => (dateInput.value || today()) > today();
+    const planPick = view.querySelector('#planPick');
+    // Dni planu z tygodnia, w którym wypada data treningu.
+    const drawPlanPick = () => {
+      const week = weekKeyOf(dateInput.value || today());
+      const sources = planSources(getState().plans, week);
+      view.querySelector('#planPickBox').hidden = !sources.length;
+      planPick.innerHTML = `<option value="">📋 Dodaj dzień z planu (tydz. ${week.split('-W')[1]})…</option>${sources.map((x) => `<option value="${esc(x.value)}">${esc(x.label)} (${x.count})</option>`).join('')}`;
+    };
     const draw = () => {
       list.innerHTML = exListHtml(dateInput.value || today());
       itemsEl.innerHTML = itemListHtml();
       view.querySelector('#planHint').hidden = !planned();
     };
     draw();
-    dateInput.addEventListener('change', draw);
+    drawPlanPick();
+    dateInput.addEventListener('change', () => { draw(); drawPlanPick(); });
+
+    planPick.addEventListener('change', () => {
+      const val = planPick.value;
+      planPick.value = '';
+      if (!val) return;
+      const label = planPick.querySelector(`option[value="${CSS.escape(val)}"]`)?.textContent.replace(/ \(\d+\)$/, '') || '';
+      const st = getState();
+      const [planId, part] = val.split('|');
+      const plan = st.plans.find((p) => p.id === planId);
+      if (!plan) return;
+      const week = weekKeyOf(dateInput.value || today());
+      const wasEmpty = !draftEx.length && !draftItems.length;
+      const got = journalFromPlan(plan, week, part, { checks: st.planChecks[`${planId}|${week}`] || {}, all: allExercises(st.customExercises) });
+      let added = 0;
+      for (const { setsFromPlan, ...ex } of got.exercises) {
+        if (draftEx.some((x) => exKey(x.name) === exKey(ex.name))) continue;
+        // Serie z planu („3 × 8”), a bez nich – z ostatniego wykonania (z ciężarem) albo domyślne z biblioteki.
+        const last = setsFromPlan ? null : lastExercise(st.sessions, ex.name, editingId);
+        draftEx.push({ ...ex, sets: last ? last.exercise.sets.map((s) => ({ ...s })) : ex.sets, done: !planned() });
+        added++;
+      }
+      for (const text of got.items) {
+        if (draftItems.some((x) => x.text.toLowerCase() === text.toLowerCase())) continue;
+        draftItems.push({ text, done: !planned() });
+        added++;
+      }
+      const typeSel = view.querySelector('#form [name="type"]');
+      if (wasEmpty && [...typeSel.options].some((o) => o.value === got.type)) typeSel.value = got.type;
+      const notes = view.querySelector('#form [name="notes"]');
+      if (!notes.value.trim() && label) notes.value = `Z planu: ${label}`;
+      draw();
+      persistDraft(view.querySelector('#form'));
+      toast(added ? `Dodano ${added} poz. z planu` : 'Te pozycje już są na liście');
+    });
 
     view.querySelector('#exPick').addEventListener('change', (e) => {
       const val = e.target.value;

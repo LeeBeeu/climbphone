@@ -130,6 +130,32 @@ function dominantType(s, exOf) {
   return pick(done) || (done.length ? null : pick(s.items)) || (s.place === 'home' ? 'Siła / ogólnorozwojówka' : null);
 }
 
+// „3 × 8” w tekście pozycji planu → serie; brak → null.
+function setsFromText(text) {
+  const m = String(text).match(/(\d{1,2})\s*[×x]\s*(\d{1,3})(?![\d,.])(?!\s*(?:s|sek|min|mm|kg|%)(?![a-ząćęłńóśźż]))/i);
+  return m ? { sets: Number(m[1]), reps: Number(m[2]) } : null;
+}
+
+/**
+ * Dzień planu (albo pula) do formularza dziennika: ćwiczenia z seriami jako ćwiczenia (serie z tekstu planu,
+ * np. „3 × 8”, a bez nich domyślne z biblioteki), reszta jako pozycje bez serii; do tego podpowiedź rodzaju.
+ * Zwraca { exercises: [{ name, bodyweight, sets }], items: [tekst], type }.
+ */
+export function journalFromPlan(plan, week, part, { checks = {}, all = [] } = {}) {
+  const list = itemsFromPlan(plan, week, part, { checks, all, idFn: () => '' });
+  const exOf = (i) => (i.exId ? all.find((e) => e.id === i.exId) : null);
+  const exercises = [];
+  const items = [];
+  for (const i of list) {
+    const ex = journalExerciseFrom(exOf(i) || {});
+    if (!ex) { items.push(i.text); continue; }
+    const s = setsFromText(i.text.slice(exOf(i).name.length));
+    if (s) ex.sets = Array.from({ length: s.sets }, () => ({ reps: s.reps, added_kg: 0, effort: null }));
+    exercises.push({ ...ex, setsFromPlan: !!s }); // setsFromPlan – serie z tekstu planu (nie zastępuj ostatnimi)
+  }
+  return { exercises, items, type: dominantType({ place: 'gym', items: list }, exOf) };
+}
+
 // Wpis do dziennika: ćwiczenia z seriami jako ćwiczenia, reszta w notatce.
 export function finishSummary(s, all, now = Date.now()) {
   const exOf = (i) => (i.exId ? all.find((e) => e.id === i.exId) : null);
