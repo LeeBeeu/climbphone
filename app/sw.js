@@ -10,6 +10,8 @@ const ASSETS = [
   'css/styles.css',
   'js/app.js',
   'js/nav-calc.js',
+  'js/moonboard.js',
+  'js/moonboard-calc.js',
   'js/store.js',
   'js/ui.js',
   'js/grades.js',

@@ -10,6 +10,7 @@ import { renderAttempts } from './attempts.js';
 import { renderSettings } from './settings.js';
 import { renderHelp } from './help.js';
 import { renderSession } from './session.js';
+import { renderMoonboard } from './moonboard.js';
 import { getState } from './store.js';
 import { initSync } from './sync.js';
 import { pwa } from './ui.js';
@@ -27,6 +28,7 @@ const routes = {
   biblioteka: { title: 'Biblioteka ćwiczeń', render: renderLibrary, tab: 'plany' },
   trening: { title: 'Najbliższy trening', render: renderSession, tab: 'plany' },
   proby: { title: 'Próby na ścianie', render: renderAttempts, tab: 'timer' },
+  moonboard: { title: 'Sesja MoonBoard', render: renderMoonboard, tab: 'przejscia' },
   ustawienia: { title: 'Ustawienia', render: renderSettings },
   pomoc: { title: 'Pomoc', render: renderHelp, tab: 'pomoc' },
 };

@@ -359,7 +359,8 @@ export function renderAscents(view) {
 
   function renderForm() {
     if (!formOpen) {
-      formSlot.innerHTML = '<button class="btn primary big" id="add">+ Dodaj przejście</button>';
+      formSlot.innerHTML = `<div class="row"><button class="btn primary" id="add">+ Dodaj przejście</button>
+        <a class="btn" href="#/moonboard">🌙 MoonBoard</a></div>`;
       formSlot.querySelector('#add').addEventListener('click', () => {
         formOpen = true;
         editingId = null;

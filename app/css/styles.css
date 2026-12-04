@@ -750,3 +750,8 @@ details[open] summary { margin-bottom: 8px; }
 .modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55); }
 .modal-card { max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto; }
 .modal-card p { margin: 4px 0 10px; }
+
+/* Sesja MoonBoard */
+.stepper[hidden] { display: none; }
+#mbAdd .seg, #mbAdd .stepper { margin: 10px 0; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
