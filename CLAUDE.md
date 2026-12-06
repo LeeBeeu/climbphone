@@ -76,6 +76,13 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v31 (6.12.2026): sekcja „Fizjo” (Timer → Zwisy | Próby | Fizjo; `#/fizjo`, `#/fizjo?zestaw=ID`,
+  `&cw=1` = „Ćwicz ze mną”). Router obsługuje parametry po „?” (`routeName()` w app.js). Zestawy i opisy
+  w `physio-data.js` (łydki, palce, łokcie, barki, biodra – własne słowa), animowane rysunki SVG/SMIL
+  w `physio-figs.js` (pozy A/B, kinematyka; czerwony = rozciąganie, zielony = wzmacnianie), kroki prowadzenia
+  i tracker w `physio-calc.js`. Kolekcja `physioLogs` (dzień zrobiony: osoba + zestaw + data), osoby
+  w `settings.physioPeople`, wybrana osoba w `climbphone.physioPerson`, przerwane prowadzenie w
+  `climbphone.physioRun`. W repo bez danych zdrowotnych i imion (repo publiczne).
 - Wersja v30 (4.12.2026): „Sesja MoonBoard” (`#/moonboard`, przycisk 🌙 w Przejściach; `moonboard.js`,
   `moonboard-calc.js`). Aplikacja MoonBoard nie ma eksportu ani API – wpis ręczny po sesji: problemy (nazwa,
   wycena, Flash/Przejście/Projekt = FL/RP/GO, próby) → Przejścia (rejon „MoonBoard”, sektor „2016 40°”,
