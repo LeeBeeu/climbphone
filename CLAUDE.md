@@ -76,6 +76,9 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v32 (6.12.2026): w Dzienniku po zapisaniu dzisiejszego treningu karta „🩺 Fizjo po treningu”
+  (`physioCta` w `journal.js`) – zestawy od razu w trybie „Ćwicz ze mną”; „Dopisz do dziennika” dodaje
+  pozycję do najnowszego dzisiejszego treningu. Ikonka 🩺 przy dzisiejszych wpisach na liście.
 - Wersja v31 (6.12.2026, potwierdzona na telefonie): sekcja „Fizjo” (Timer → Zwisy | Próby | Fizjo; `#/fizjo`, `#/fizjo?zestaw=ID`,
   `&cw=1` = „Ćwicz ze mną”). Router obsługuje parametry po „?” (`routeName()` w app.js). Zestawy i opisy
   w `physio-data.js` (łydki, palce, łokcie, barki, biodra – własne słowa), animowane rysunki SVG/SMIL
