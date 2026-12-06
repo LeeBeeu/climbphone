@@ -163,7 +163,7 @@ export function finishSummary(s, all, now = Date.now()) {
   const done = s.items.filter((i) => i.done && !i.skipped);
   // src – pozycja planu tygodnia: odznaczenie we wpisie dziennika odznaczy ją też w planie.
   const withSrc = (i) => (i.src ? { src: i.src } : {});
-  const exercises = done.filter((i) => exOf(i)?.kind === 'sets').map((i) => ({ ...journalExerciseFrom(exOf(i)), ...withSrc(i) }));
+  const exercises = done.filter((i) => exOf(i)?.kind === 'sets').map((i) => ({ ...journalExerciseFrom(exOf(i)), done: true, ...withSrc(i) }));
   const skipped = s.items.filter((i) => i.skipped);
   const notDone = s.items.filter((i) => !i.done && !i.skipped);
   // Zrobione pozycje bez serii → odhaczone pozycje w dzienniku; pominięte i niezrobione – w notatce.

@@ -75,8 +75,40 @@ export function performedSessions(sessions, todayKey) {
 export function cleanItems(list) {
   const seen = new Set();
   return (list || [])
-    .map((x) => ({ text: String(x.text || '').trim(), done: x.done !== false, ...srcOf(x) }))
+    .map((x) => ({ text: String(x.text || '').trim(), done: x.done !== false, ...srcOf(x), ...ordOf(x),
+      ...(typeof x.physio === 'string' && x.physio ? { physio: x.physio } : {}) }))
     .filter((x) => x.text && !seen.has(x.text.toLowerCase()) && seen.add(x.text.toLowerCase()));
+}
+
+// Kolejność pozycji wpisu: ćwiczenia z seriami i pozycje bez serii tworzą jedną listę (pole ord).
+// Bez ord – stary układ: najpierw ćwiczenia, potem pozycje bez serii.
+const ordOf = (x) => (Number.isFinite(x?.ord) ? { ord: x.ord } : {});
+const effOrd = (x, kind, i) => (Number.isFinite(x?.ord) ? x.ord : (kind === 'ex' ? i : 1000 + i));
+
+/** Pozycje wpisu w kolejności wyświetlania: [{ kind: 'ex'|'it', i }]. */
+export function entryOrder(exercises = [], items = []) {
+  return [
+    ...(exercises || []).map((x, i) => ({ kind: 'ex', i, o: effOrd(x, 'ex', i) })),
+    ...(items || []).map((x, i) => ({ kind: 'it', i, o: effOrd(x, 'it', i) })),
+  ].sort((a, b) => a.o - b.o || (a.kind === b.kind ? a.i - b.i : a.kind === 'ex' ? -1 : 1))
+    .map(({ kind, i }) => ({ kind, i }));
+}
+
+/** ord dla nowej pozycji – na końcu listy. */
+export function nextOrd(exercises = [], items = []) {
+  const all = [...(exercises || []).map((x, i) => effOrd(x, 'ex', i)), ...(items || []).map((x, i) => effOrd(x, 'it', i))];
+  return all.length ? Math.max(...all) + 1 : 0;
+}
+
+/** Przesunięcie pozycji o jedno miejsce (dir −1 w górę, +1 w dół); numeruje ord od nowa. Zwraca, czy się udało. */
+export function moveEntry(exercises, items, kind, i, dir) {
+  const order = entryOrder(exercises, items);
+  const p = order.findIndex((e) => e.kind === kind && e.i === i);
+  const q = p + dir;
+  if (p < 0 || q < 0 || q >= order.length) return false;
+  [order[p], order[q]] = [order[q], order[p]];
+  order.forEach((e, n) => { (e.kind === 'ex' ? exercises : items)[e.i].ord = n; });
+  return true;
 }
 
 // Źródło pozycji w planie tygodnia: { planId, week, key } – tylko poprawne, inaczej nic.
@@ -157,6 +189,7 @@ export function cleanExercises(list) {
       bodyweight: !!ex.bodyweight,
       done: ex.done !== false,
       ...srcOf(ex),
+      ...ordOf(ex),
       sets: (ex.sets || [])
         .map((s) => ({
           reps: Math.round(Number(s.reps)),

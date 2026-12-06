@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  doseText, buildSteps, estimateMinutes, stepCaption, weekGrid, weekCount, streak, toggleDay, markDone, mondayOf, peopleOf,
+  tickPhysioItem, doseText, buildSteps, estimateMinutes, stepCaption, weekGrid, weekCount, streak, toggleDay, markDone, mondayOf, peopleOf,
 } from '../app/js/physio-calc.js';
 import { EXERCISES, SETS } from '../app/js/physio-data.js';
 import { FIGS, figureSvg } from '../app/js/physio-figs.js';
@@ -81,4 +81,16 @@ test('odhaczanie dnia: przełącza; po prowadzeniu tylko dodaje', () => {
 test('osoby: domyślnie „Ja”', () => {
   assert.deepEqual(peopleOf({}), [{ id: 'p1', name: 'Ja' }]);
   assert.equal(peopleOf({ physioPeople: [{ id: 'a', name: 'X' }] })[0].name, 'X');
+});
+
+test('zestaw fizjo zaplanowany w treningu odhacza się po skończeniu', () => {
+  const sessions = [
+    { date: '2026-12-06', created: 1, type: 'Bouldering', items: [{ text: 'a', done: false, physio: 'lydki' }] },
+    { date: '2026-12-06', created: 2, type: 'Inne', items: [{ text: 'b', done: false, physio: 'palce' }] },
+    { date: '2026-12-07', created: 3, type: 'X', items: [{ text: 'c', done: false, physio: 'lydki' }] },
+  ];
+  assert.equal(tickPhysioItem(sessions, 'lydki', '2026-12-06').type, 'Bouldering');
+  assert.equal(sessions[0].items[0].done, true);
+  assert.equal(sessions[2].items[0].done, false);
+  assert.equal(tickPhysioItem(sessions, 'lydki', '2026-12-06'), null);
 });

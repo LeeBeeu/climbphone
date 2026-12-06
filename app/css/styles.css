@@ -842,3 +842,13 @@ a.set-card { display: block; color: inherit; text-decoration: none; }
 .cta-sets { display: flex; flex-wrap: wrap; gap: 6px; }
 .cta-sets .btn { flex: 1 1 auto; }
 a.icon { text-decoration: none; display: inline-grid; place-items: center; }
+
+/* Dziennik: kolejność pozycji, Fizjo jako punkt treningu */
+.mv-group { display: inline-flex; align-items: center; gap: 0; flex: none; }
+.icon.mv { min-width: 34px; font-weight: 700; }
+.icon.mv:disabled { opacity: .25; }
+.ns-card { padding-top: 4px; padding-bottom: 4px; }
+.ns-card .ns-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.jl-row { display: flex; align-items: center; gap: 8px; }
+.jl-row .jl-line { flex: 1; }
+#tickAll { align-self: flex-start; margin-bottom: 6px; }

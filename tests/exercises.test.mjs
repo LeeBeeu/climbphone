@@ -122,3 +122,19 @@ test('stan treningu w kalendarzu', async () => {
   assert.equal(sessionStatus({ date: '2026-12-01', items: it(true, false) }, t), 'partial');
   assert.equal(sessionStatus({ date: '2026-12-01', items: it(false), exercises: [{ name: 'P', done: false }] }, t), 'todo');
 });
+
+test('kolejność pozycji: ćwiczenia i pozycje bez serii w jednej liście, przesuwanie', async () => {
+  const { entryOrder, moveEntry, nextOrd, cleanItems, cleanExercises } = await import('../app/js/exercises.js');
+  const ex = [{ name: 'A', sets: [] }, { name: 'B', sets: [] }];
+  const it = [{ text: 'x' }];
+  assert.deepEqual(entryOrder(ex, it), [{ kind: 'ex', i: 0 }, { kind: 'ex', i: 1 }, { kind: 'it', i: 0 }]); // stary układ
+  assert.equal(moveEntry(ex, it, 'it', 0, -1), true);
+  assert.deepEqual(entryOrder(ex, it), [{ kind: 'ex', i: 0 }, { kind: 'it', i: 0 }, { kind: 'ex', i: 1 }]);
+  assert.equal(moveEntry(ex, it, 'ex', 0, -1), false); // pierwsza nie idzie wyżej
+  it.push({ text: 'y', ord: nextOrd(ex, it) });
+  assert.deepEqual(entryOrder(ex, it).at(-1), { kind: 'it', i: 1 });
+  // zapis zachowuje kolejność i zestaw fizjo
+  assert.equal(cleanItems([{ text: 'f', done: false, ord: 2, physio: 'lydki' }])[0].physio, 'lydki');
+  assert.equal(cleanItems([{ text: 'f', ord: 2 }])[0].ord, 2);
+  assert.equal(cleanExercises([{ name: 'A', ord: 1, sets: [{ reps: 5 }] }])[0].ord, 1);
+});

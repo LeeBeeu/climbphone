@@ -124,3 +124,16 @@ export function toggleDay(logs, { person, setId, date }, idFn, now = Date.now())
 export function markDone(logs, entry, idFn, now = Date.now()) {
   return findLog(logs, entry.person, entry.setId, entry.date) ? logs : toggleDay(logs, entry, idFn, now);
 }
+
+/**
+ * Zestaw fizjo zaplanowany jako punkt treningu (pozycja { physio: setId, done: false }) w treningu z dnia `date`:
+ * odhacza go (najnowszy trening). Zmienia listę w miejscu; zwraca odhaczony trening albo null.
+ */
+export function tickPhysioItem(sessions, setId, date) {
+  const target = sessions
+    .filter((x) => x.date === date && (x.items || []).some((it) => it.physio === setId && it.done === false))
+    .sort((a, b) => (b.created || 0) - (a.created || 0))[0];
+  if (!target) return null;
+  target.items.find((it) => it.physio === setId && it.done === false).done = true;
+  return target;
+}

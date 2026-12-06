@@ -7,7 +7,7 @@ import { EXERCISES, SETS, TAGS, setById } from './physio-data.js';
 import { FIGS, figureSvg } from './physio-figs.js';
 import {
   peopleOf, doseText, buildSteps, estimateMinutes, stepCaption, repsText, weekGrid, weekCount, streak,
-  toggleDay, markDone, findLog,
+  toggleDay, markDone, findLog, tickPhysioItem,
 } from './physio-calc.js';
 
 const PERSON_KEY = 'climbphone.physioPerson';
@@ -302,7 +302,12 @@ export function renderPhysio(view) {
     clearInterval(interval);
     unlock();
     const t = today();
-    update((s) => { s.physioLogs = markDone(s.physioLogs, { person: run.person, setId: set.id, date: t }, uid); });
+    // Zestaw zaplanowany w dzisiejszym treningu odhacza się sam.
+    let ticked = null;
+    update((s) => {
+      s.physioLogs = markDone(s.physioLogs, { person: run.person, setId: set.id, date: t }, uid);
+      ticked = tickPhysioItem(s.sessions, set.id, t)?.type || null;
+    });
     const minutes = Math.max(1, Math.round((Date.now() - (run.startedAt || Date.now())) / 60000));
     clearRun();
     const st = streak(getState().physioLogs, run.person, set.id, t);
@@ -313,11 +318,12 @@ export function renderPhysio(view) {
         <h2>Brawo, ${esc(run.personName)}!</h2>
         <p>Zestaw „${esc(set.name)}” zrobiony i odhaczony.</p>
         <p class="muted">W tym tygodniu: ${cnt}/${set.goal} dni${st > 1 ? ` · 🔥 ${st} dni z rzędu` : ''}</p>
-        <button class="btn primary big" id="toJournal">📓 Dopisz do dziennika</button>
+        ${ticked ? `<p class="ok"><b>✓ Odhaczono w dzienniku: ${esc(ticked)}</b></p>`
+          : '<button class="btn primary big" id="toJournal">📓 Dopisz do dziennika</button>'}
         <button class="btn ghost" id="back">← Wróć</button>
       </section>`;
     view.querySelector('#back').addEventListener('click', () => history.back());
-    view.querySelector('#toJournal').addEventListener('click', (e) => {
+    view.querySelector('#toJournal')?.addEventListener('click', (e) => {
       const text = `Fizjo: ${set.short} (${run.personName})`;
       let added = 'new';
       update((s) => {

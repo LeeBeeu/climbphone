@@ -7,13 +7,13 @@ import { weekKeyOf, shiftWeek } from './plan-calc.js';
 import { fmtAdded, fmtSets, bodyWeightOn, effortOptions } from './load-calc.js';
 import {
   exerciseCatalog, lastExercise, cleanExercises, exPct, fmtExSets, bestExSet, exKey, journalPickerGroups,
-  checklistStatus, performedSessions, cleanItems, isPlanned, syncPlanChecks, sessionStatus,
+  checklistStatus, performedSessions, cleanItems, isPlanned, syncPlanChecks, sessionStatus, entryOrder, nextOrd, moveEntry,
 } from './exercises.js';
 
 const STATUS_TEXT = { planned: 'zaplanowany', done: 'zrobiony', partial: 'częściowo odhaczony', todo: 'nieodhaczony' };
 import { findExercise, journalExerciseFrom, allExercises } from './library-calc.js';
 import { planSources, journalFromPlan } from './session-calc.js';
-import { SETS as PHYSIO_SETS } from './physio-data.js';
+import { SETS as PHYSIO_SETS, setById as physioSet } from './physio-data.js';
 
 // Obciążenie zapisane z timera: „+5 kg · 106% MC (MC 80,8 kg)”.
 function hangLoadHtml(l) {
@@ -28,13 +28,19 @@ function hangLoadHtml(l) {
 function exercisesHtml(s, checkable) {
   const box = (kind, i, done) => (checkable
     ? `<input type="checkbox" class="jl-check" data-tick="${s.id}|${kind}|${i}" ${done ? 'checked' : ''} aria-label="Zrobione">` : '');
-  const ex = (s.exercises || []).map((x, i) => {
+  const exLine = (x, i) => {
     const best = x.bodyweight ? bestExSet(x.sets) : null;
     const pct = best && s.body_weight_kg && x.done !== false ? ` · <strong>${exPct(s.body_weight_kg, best.added_kg)}% MC</strong>` : '';
     return `<label class="item-sub jl-line ${x.done === false ? 'open' : ''}">${box('ex', i, x.done !== false)}<span>💪 ${esc(x.name)}: ${esc(fmtExSets(x))}${pct}</span></label>`;
-  });
-  const items = (s.items || []).map((x, i) => `<label class="item-sub jl-line ${x.done === false ? 'open' : ''}">${box('it', i, x.done !== false)}<span>${checkable ? '' : (x.done === false ? '○ ' : '✓ ')}${esc(x.text)}</span></label>`);
-  return [...ex, ...items].join('');
+  };
+  const itLine = (x, i) => {
+    const line = `<label class="item-sub jl-line ${x.done === false ? 'open' : ''}">${box('it', i, x.done !== false)}<span>${checkable ? '' : (x.done === false ? '○ ' : '✓ ')}${esc(x.text)}</span></label>`;
+    // Zestaw fizjo do zrobienia: od razu „Ćwicz ze mną” (po skończeniu odhaczy się sam).
+    return x.physio && x.done === false && physioSet(x.physio)
+      ? `<div class="jl-row">${line}<a class="btn small" href="#/fizjo?zestaw=${esc(x.physio)}&cw=1">▶ Ćwicz</a></div>` : line;
+  };
+  return entryOrder(s.exercises, s.items)
+    .map((e) => (e.kind === 'ex' ? exLine(s.exercises[e.i], e.i) : itLine(s.items[e.i], e.i))).join('');
 }
 
 const kgText = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
@@ -91,12 +97,13 @@ export function openJournalWith({ exercises = [], type = null, notes = '', field
   draftFields = fields; // np. data i czas z „Najbliższego treningu”
   pendingType = type;
   pendingNotes = notes;
-  draftItems = items.map((x) => ({ text: x.text ?? x, done: x.done ?? true, ...(x.src ? { src: x.src } : {}) }));
+  // Bez jawnego „done” pozycje czekają na odhaczenie.
+  draftItems = items.map((x) => ({ text: x.text ?? x, done: x.done ?? false, ...(x.src ? { src: x.src } : {}) }));
   draftEx = exercises.map((exercise) => {
     const last = lastExercise(sessions, exercise.name);
     return last
-      ? { name: exercise.name, bodyweight: !!last.exercise.bodyweight, sets: structuredClone(last.exercise.sets), ...(exercise.src ? { src: exercise.src } : {}) }
-      : structuredClone(exercise);
+      ? { name: exercise.name, bodyweight: !!last.exercise.bodyweight, done: exercise.done ?? false, sets: structuredClone(last.exercise.sets), ...(exercise.src ? { src: exercise.src } : {}) }
+      : { done: false, ...structuredClone(exercise) };
   });
 }
 
@@ -133,12 +140,12 @@ function formHtml(s) {
         <a class="btn ghost small" href="#/biblioteka">📚 Opisy</a></div>
       <p class="hint" id="planHint" hidden>📅 Data w przyszłości – trening zaplanowany. Po wykonaniu odhacz ćwiczenia (tu albo prosto na liście), a jeśli treningu nie było – usuń wpis.</p>
       <div id="exList"></div>
-      <div id="itemList"></div>
       <label class="field"><span class="sr-only">Dodaj ćwiczenie</span>
         <select id="exPick">
           <option value="">+ Dodaj ćwiczenie…</option>
           ${pickerGroups.map((g) => `<optgroup label="${esc(g.label)}">${g.options.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</optgroup>`).join('')}
           <option value="__new">Inne ćwiczenie…</option>
+          <optgroup label="🩺 Fizjo (zestaw jako punkt treningu)">${PHYSIO_SETS.map((p) => `<option value="physio:${p.id}">${p.icon} ${esc(p.name)}</option>`).join('')}</optgroup>
         </select>
       </label>
       <label class="field" id="planPickBox" hidden><span class="sr-only">Dodaj dzień z planu</span>
@@ -156,43 +163,48 @@ function formHtml(s) {
 }
 
 // Lista ćwiczeń w formularzu; rysowana osobno, żeby nie gubić wpisanych pól formularza.
-function exListHtml(date) {
-  if (!draftEx.length) return '';
+function exListHtml(date, planned) {
+  const order = entryOrder(draftEx, draftItems);
+  if (!order.length) return '';
   const bw = bodyWeightAt(date);
   const sessions = getState().sessions;
-  return draftEx.map((ex, i) => {
-    const last = lastExercise(sessions, ex.name, editingId);
-    const unit = ex.bodyweight ? 'dociążenie kg' : 'ciężar kg';
-    return `
-      <div class="ex-card" data-i="${i}">
-        <div class="card-head"><label class="check ex-done"><input type="checkbox" data-a="done" ${ex.done !== false ? 'checked' : ''}><strong>${esc(ex.name)}</strong></label>
-          <button type="button" class="icon" data-a="delEx" aria-label="Usuń ćwiczenie">🗑️</button></div>
-        ${last ? `<p class="muted">Ostatnio (${fmtDate(last.date)}): ${esc(fmtExSets(last.exercise))}</p>` : ''}
-        <div class="ex-row ex-head"><span>Seria</span><span>Powt.</span><span>${unit}</span><span>${ex.bodyweight ? '% MC' : ''}</span><span title="Wysiłek 1–5">Wys.</span><span></span></div>
-        ${ex.sets.map((s, j) => `
-          <div class="ex-row" data-j="${j}">
-            <span>${j + 1}</span>
-            <input type="number" inputmode="numeric" min="0" max="999" value="${s.reps ?? ''}" data-f="reps" aria-label="Powtórzenia w serii ${j + 1}">
-            <input type="number" inputmode="decimal" step="0.5" min="-200" max="500" value="${s.added_kg ?? 0}" data-f="added_kg" aria-label="Kilogramy w serii ${j + 1}">
-            <span class="muted" data-pct>${ex.bodyweight && bw ? `${exPct(bw, s.added_kg)}%` : ''}</span>
-            <select data-f="effort" aria-label="Wysiłek w serii ${j + 1}">${effortOptions(s.effort ?? null)}</select>
-            <button type="button" class="icon" data-a="delSet" aria-label="Usuń serię ${j + 1}">✕</button>
-          </div>`).join('')}
-        <button type="button" class="btn ghost small" data-a="addSet">+ Seria</button>
-        ${ex.bodyweight && !bw ? '<p class="muted">Brak masy ciała z tego dnia – % MC pojawi się po dodaniu pomiaru w zakładce Waga.</p>' : ''}
-        ${ex.bodyweight && bw ? `<p class="muted">Masa ciała ${kgText(bw)} kg (trend z dnia treningu). Ujemne kg = odciążenie gumą.</p>` : ''}
-      </div>`;
-  }).join('');
+  const mv = (attr, n) => `<button type="button" class="icon mv" data-${attr}="up" ${n === 0 ? 'disabled' : ''} aria-label="Wyżej">↑</button>`
+    + `<button type="button" class="icon mv" data-${attr}="down" ${n === order.length - 1 ? 'disabled' : ''} aria-label="Niżej">↓</button>`;
+  const open = order.some((e) => (e.kind === 'ex' ? draftEx[e.i] : draftItems[e.i]).done === false);
+  const tickAll = !planned && open ? '<button type="button" class="btn ghost small" id="tickAll">✓ Odhacz wszystko</button>' : '';
+  return tickAll + order.map((e, n) => (e.kind === 'it' ? itemRowHtml(draftItems[e.i], e.i, mv('b', n)) : exCardHtml(draftEx[e.i], e.i, mv('a', n), bw, sessions))).join('');
 }
 
-// Pozycje bez serii w formularzu: odhaczanie i usuwanie.
-function itemListHtml() {
-  if (!draftItems.length) return '';
-  return `<div class="ex-card"><strong>Bez serii</strong>${draftItems.map((x, i) => `
-    <div class="ns-row" data-k="${i}">
-      <label class="check ${x.done ? 'done' : ''}"><input type="checkbox" data-b="tick" ${x.done ? 'checked' : ''}><span>${esc(x.text)}</span></label>
-      <button type="button" class="icon" data-b="del" aria-label="Usuń pozycję">✕</button>
-    </div>`).join('')}</div>`;
+function exCardHtml(ex, i, moves, bw, sessions) {
+  const last = lastExercise(sessions, ex.name, editingId);
+  const unit = ex.bodyweight ? 'dociążenie kg' : 'ciężar kg';
+  return `
+    <div class="ex-card" data-i="${i}">
+      <div class="card-head"><label class="check ex-done"><input type="checkbox" data-a="done" ${ex.done !== false ? 'checked' : ''}><strong>${esc(ex.name)}</strong></label>
+        <span class="mv-group">${moves}<button type="button" class="icon" data-a="delEx" aria-label="Usuń ćwiczenie">🗑️</button></span></div>
+      ${last ? `<p class="muted">Ostatnio (${fmtDate(last.date)}): ${esc(fmtExSets(last.exercise))}</p>` : ''}
+      <div class="ex-row ex-head"><span>Seria</span><span>Powt.</span><span>${unit}</span><span>${ex.bodyweight ? '% MC' : ''}</span><span title="Wysiłek 1–5">Wys.</span><span></span></div>
+      ${ex.sets.map((s, j) => `
+        <div class="ex-row" data-j="${j}">
+          <span>${j + 1}</span>
+          <input type="number" inputmode="numeric" min="0" max="999" value="${s.reps ?? ''}" data-f="reps" aria-label="Powtórzenia w serii ${j + 1}">
+          <input type="number" inputmode="decimal" step="0.5" min="-200" max="500" value="${s.added_kg ?? 0}" data-f="added_kg" aria-label="Kilogramy w serii ${j + 1}">
+          <span class="muted" data-pct>${ex.bodyweight && bw ? `${exPct(bw, s.added_kg)}%` : ''}</span>
+          <select data-f="effort" aria-label="Wysiłek w serii ${j + 1}">${effortOptions(s.effort ?? null)}</select>
+          <button type="button" class="icon" data-a="delSet" aria-label="Usuń serię ${j + 1}">✕</button>
+        </div>`).join('')}
+      <button type="button" class="btn ghost small" data-a="addSet">+ Seria</button>
+      ${ex.bodyweight && !bw ? '<p class="muted">Brak masy ciała z tego dnia – % MC pojawi się po dodaniu pomiaru w zakładce Waga.</p>' : ''}
+      ${ex.bodyweight && bw ? `<p class="muted">Masa ciała ${kgText(bw)} kg (trend z dnia treningu). Ujemne kg = odciążenie gumą.</p>` : ''}
+    </div>`;
+}
+
+// Pozycja bez serii w formularzu: odhaczanie, kolejność, usuwanie.
+function itemRowHtml(x, i, moves) {
+  return `<div class="ex-card ns-card" data-k="${i}"><div class="ns-row">
+    <label class="check ${x.done ? 'done' : ''}"><input type="checkbox" data-b="tick" ${x.done ? 'checked' : ''}><span>${esc(x.text)}</span></label>
+    <span class="mv-group">${moves}<button type="button" class="icon" data-b="del" aria-label="Usuń pozycję">✕</button></span>
+  </div></div>`;
 }
 
 function listHtml(sessions) {
@@ -345,7 +357,7 @@ export function renderJournal(view) {
   function bindExercises() {
     const list = view.querySelector('#exList');
     const dateInput = view.querySelector('#form [name="date"]');
-    const itemsEl = view.querySelector('#itemList');
+    const itemsEl = list; // ćwiczenia i pozycje bez serii w jednej liście (kolejność: pole ord)
     const planned = () => (dateInput.value || today()) > today();
     const planPick = view.querySelector('#planPick');
     // Dni planu z tygodnia, w którym wypada data treningu.
@@ -356,8 +368,7 @@ export function renderJournal(view) {
       planPick.innerHTML = `<option value="">📋 Dodaj dzień z planu (tydz. ${week.split('-W')[1]})…</option>${sources.map((x) => `<option value="${esc(x.value)}">${esc(x.label)} (${x.count})</option>`).join('')}`;
     };
     const draw = () => {
-      list.innerHTML = exListHtml(dateInput.value || today());
-      itemsEl.innerHTML = itemListHtml();
+      list.innerHTML = exListHtml(dateInput.value || today(), planned());
       view.querySelector('#planHint').hidden = !planned();
     };
     draw();
@@ -381,12 +392,12 @@ export function renderJournal(view) {
         if (draftEx.some((x) => exKey(x.name) === exKey(ex.name))) continue;
         // Serie z planu („3 × 8”), a bez nich – z ostatniego wykonania (z ciężarem) albo domyślne z biblioteki.
         const last = setsFromPlan ? null : lastExercise(st.sessions, ex.name, editingId);
-        draftEx.push({ ...ex, sets: last ? last.exercise.sets.map((s) => ({ ...s })) : ex.sets, done: !planned() });
+        draftEx.push({ ...ex, sets: last ? last.exercise.sets.map((s) => ({ ...s })) : ex.sets, done: false, ord: nextOrd(draftEx, draftItems) });
         added++;
       }
       for (const { text, src } of got.items) {
         if (draftItems.some((x) => x.text.toLowerCase() === text.toLowerCase())) continue;
-        draftItems.push({ text, src, done: !planned() });
+        draftItems.push({ text, src, done: false, ord: nextOrd(draftEx, draftItems) });
         added++;
       }
       const typeSel = view.querySelector('#form [name="type"]');
@@ -405,6 +416,15 @@ export function renderJournal(view) {
       let name;
       let bodyweight;
       let libSets = null; // domyślne serie z biblioteki, gdy ćwiczenia nie było jeszcze w dzienniku
+      if (val.startsWith('physio:')) {
+        // Zestaw fizjo jako punkt treningu: pozycja do odhaczenia z linkiem „Ćwicz ze mną” na liście.
+        const set = physioSet(val.slice(7));
+        if (!set) return;
+        const text = `🩺 Fizjo: ${set.name}`;
+        if (draftItems.some((x) => x.physio === set.id)) return toast('Ten zestaw jest już na liście');
+        draftItems.push({ text, done: false, physio: set.id, ord: nextOrd(draftEx, draftItems) });
+        return draw();
+      }
       if (val === '__new') {
         name = prompt('Nazwa ćwiczenia:')?.trim();
         if (!name) return;
@@ -416,7 +436,7 @@ export function renderJournal(view) {
           // Bez serii (timer, czas, na ścianie): dopisujemy linię do notatki.
           const text = `${lib.name} – ${lib.dose}`;
           if (draftItems.some((x) => x.text === text)) return toast('To ćwiczenie jest już na liście');
-          draftItems.push({ text, done: !planned() });
+          draftItems.push({ text, done: false, ord: nextOrd(draftEx, draftItems) });
           return draw();
         }
         name = lib.name;
@@ -430,7 +450,7 @@ export function renderJournal(view) {
       // Wstępne wypełnienie seriami z ostatniego wykonania tego ćwiczenia (albo domyślnymi z biblioteki).
       const last = lastExercise(getState().sessions, name, editingId);
       const sets = last ? last.exercise.sets.map((s) => ({ ...s })) : libSets || [{ reps: 5, added_kg: 0 }];
-      draftEx.push({ name, bodyweight: last ? !!last.exercise.bodyweight : bodyweight, done: !planned(), sets });
+      draftEx.push({ name, bodyweight: last ? !!last.exercise.bodyweight : bodyweight, done: false, sets, ord: nextOrd(draftEx, draftItems) });
       draw();
     });
 
@@ -456,13 +476,14 @@ export function renderJournal(view) {
       if (!b || !row || e.target.tagName === 'SPAN') return;
       if (b === 'tick') draftItems[row.dataset.k].done = e.target.checked;
       if (b === 'del') draftItems.splice(row.dataset.k, 1);
+      if (b === 'up' || b === 'down') moveEntry(draftEx, draftItems, 'it', Number(row.dataset.k), b === 'up' ? -1 : 1);
       draw();
     });
     const addItem = () => {
       const inp = view.querySelector('#itemText');
       const text = inp.value.trim();
       if (!text) return;
-      if (!draftItems.some((x) => x.text.toLowerCase() === text.toLowerCase())) draftItems.push({ text, done: !planned() });
+      if (!draftItems.some((x) => x.text.toLowerCase() === text.toLowerCase())) draftItems.push({ text, done: false, ord: nextOrd(draftEx, draftItems) });
       inp.value = '';
       draw();
     };
@@ -470,11 +491,17 @@ export function renderJournal(view) {
     view.querySelector('#itemText').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(); } });
 
     list.addEventListener('click', (e) => {
+      if (e.target.id === 'tickAll') {
+        draftEx.forEach((x) => { x.done = true; });
+        draftItems.forEach((x) => { x.done = true; });
+        return draw();
+      }
       const a = e.target.closest('[data-a]')?.dataset.a;
       const card = e.target.closest('[data-i]');
       if (!a || !card) return;
       const ex = draftEx[card.dataset.i];
       if (a === 'done') { ex.done = e.target.checked; return; }
+      if (a === 'up' || a === 'down') moveEntry(draftEx, draftItems, 'ex', Number(card.dataset.i), a === 'up' ? -1 : 1);
       if (a === 'delEx') draftEx.splice(card.dataset.i, 1);
       if (a === 'addSet') ex.sets.push({ ...(ex.sets.at(-1) || { reps: 5, added_kg: 0 }) }); // kopia ostatniej serii
       if (a === 'delSet') ex.sets.splice(e.target.closest('[data-j]').dataset.j, 1);
