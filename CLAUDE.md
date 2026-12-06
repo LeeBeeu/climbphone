@@ -76,7 +76,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v31 (6.12.2026): sekcja „Fizjo” (Timer → Zwisy | Próby | Fizjo; `#/fizjo`, `#/fizjo?zestaw=ID`,
+- Wersja v31 (6.12.2026, potwierdzona na telefonie): sekcja „Fizjo” (Timer → Zwisy | Próby | Fizjo; `#/fizjo`, `#/fizjo?zestaw=ID`,
   `&cw=1` = „Ćwicz ze mną”). Router obsługuje parametry po „?” (`routeName()` w app.js). Zestawy i opisy
   w `physio-data.js` (łydki, palce, łokcie, barki, biodra – własne słowa), animowane rysunki SVG/SMIL
   w `physio-figs.js` (pozy A/B, kinematyka; czerwony = rozciąganie, zielony = wzmacnianie), kroki prowadzenia
