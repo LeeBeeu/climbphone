@@ -314,8 +314,9 @@ export function renderPhysio(view) {
         <p>Zestaw „${esc(set.name)}” zrobiony i odhaczony.</p>
         <p class="muted">W tym tygodniu: ${cnt}/${set.goal} dni${st > 1 ? ` · 🔥 ${st} dni z rzędu` : ''}</p>
         <button class="btn primary big" id="toJournal">📓 Dopisz do dziennika</button>
-        <a class="btn ghost" href="#/fizjo">Wróć do zestawów</a>
+        <button class="btn ghost" id="back">← Wróć</button>
       </section>`;
+    view.querySelector('#back').addEventListener('click', () => history.back());
     view.querySelector('#toJournal').addEventListener('click', (e) => {
       const text = `Fizjo: ${set.short} (${run.personName})`;
       let added = 'new';

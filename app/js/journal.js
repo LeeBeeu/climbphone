@@ -13,6 +13,7 @@ import {
 const STATUS_TEXT = { planned: 'zaplanowany', done: 'zrobiony', partial: 'częściowo odhaczony', todo: 'nieodhaczony' };
 import { findExercise, journalExerciseFrom, allExercises } from './library-calc.js';
 import { planSources, journalFromPlan } from './session-calc.js';
+import { SETS as PHYSIO_SETS } from './physio-data.js';
 
 // Obciążenie zapisane z timera: „+5 kg · 106% MC (MC 80,8 kg)”.
 function hangLoadHtml(l) {
@@ -70,6 +71,7 @@ let calScope = 'month';
 let cal = { year: Number(today().slice(0, 4)), month: Number(today().slice(5, 7)) };
 let calWeek = weekKeyOf(today());
 let selDay = null;
+let physioCta = null; // id treningu zapisanego przed chwilą – pod nim propozycja ćwiczeń fizjo
 
 // Kolor rodzaju treningu w kalendarzu (kolejność jak SESSION_TYPES; własne rodzaje – szary).
 const TYPE_COLORS = ['#3b82f6', '#f97316', '#22c55e', '#e11d48', '#a855f7', '#14b8a6', '#eab308', '#ec4899', '#94a3b8'];
@@ -223,12 +225,22 @@ function listHtml(sessions) {
           ${s.notes ? `<div class="item-notes">${esc(s.notes)}</div>` : ''}
         </div>
         <div class="item-actions">
+          ${!planned && s.date === todayKey ? '<a class="icon" href="#/fizjo" aria-label="Fizjo po treningu" title="Fizjo po treningu">🩺</a>' : ''}
           <button class="icon" data-edit="${s.id}" aria-label="Edytuj">✏️</button>
           <button class="icon" data-del="${s.id}" aria-label="Usuń">🗑️</button>
         </div>
       </li>`;
   }
   return `${html}</ul>`;
+}
+
+// Karta „Fizjo po treningu”: każdy zestaw od razu w trybie „Ćwicz ze mną”.
+function physioCtaHtml() {
+  return `<section class="card physio-cta">
+    <div class="card-head"><h3>🩺 Fizjo po treningu</h3><button class="icon" id="ctaClose" aria-label="Zamknij">✕</button></div>
+    <p class="muted">Kilka minut ćwiczeń. Po skończeniu dopiszesz je do tego treningu.</p>
+    <div class="cta-sets">${PHYSIO_SETS.map((s) => `<a class="btn small" href="#/fizjo?zestaw=${s.id}&cw=1">${s.icon} ${esc(s.short)}</a>`).join('')}</div>
+  </section>`;
 }
 
 export function renderJournal(view) {
@@ -249,6 +261,7 @@ export function renderJournal(view) {
         <div class="stat"><b>${month.length}</b><span>sesje w tym miesiącu</span></div>
       </div>
       ${formOpen ? formHtml(draft) : '<button class="btn primary big" id="add">+ Nowy trening</button>'}
+      ${!formOpen && physioCta && sessions.some((s) => s.id === physioCta && s.date === today()) ? physioCtaHtml() : ''}
       <span class="row-links" style="align-self:flex-end"><a class="btn ghost small" href="#/biblioteka">📚 Biblioteka ćwiczeń</a><a class="btn ghost small" href="#/analityka">📊 Analityka</a></span>
       <div class="seg" id="jmode">
         <button data-m="list" class="${jmode === 'list' ? 'active' : ''}">📋 Lista</button>
@@ -259,6 +272,7 @@ export function renderJournal(view) {
     view.querySelectorAll('#jmode button').forEach((b) => b.addEventListener('click', () => { jmode = b.dataset.m; render(); }));
     bindCalendar();
     view.querySelector('#add')?.addEventListener('click', () => openForm(null));
+    view.querySelector('#ctaClose')?.addEventListener('click', () => { physioCta = null; render(); });
     view.querySelector('#cancel')?.addEventListener('click', closeForm);
     if (formOpen) {
       bindExercises();
@@ -284,14 +298,17 @@ export function renderJournal(view) {
         // Masa ciała „zamrożona” w dniu treningu, żeby % MC w historii się nie zmieniał.
         body_weight_kg: exercises.some((x) => x.bodyweight) ? bodyWeightAt(date) : null,
       };
+      const newId = editingId ? null : uid();
       update((s) => {
         const existing = s.sessions.find((x) => x.id === editingId);
         const prev = existing ? structuredClone(existing) : null;
         if (existing) Object.assign(existing, data);
-        else s.sessions.push({ id: uid(), created: Date.now(), ...data });
+        else s.sessions.push({ id: newId, created: Date.now(), ...data });
         syncPlanChecks(s.planChecks, prev, data); // pozycje z planu tygodnia odhaczane razem z wpisem
       });
       toast(editingId ? 'Zapisano zmiany' : date > today() ? 'Zaplanowano trening' : 'Dodano trening');
+      // Dzisiejszy trening zapisany – proponujemy ćwiczenia fizjo (dopiszą się potem do tego wpisu).
+      if (newId && date === today()) physioCta = newId;
       closeForm();
     });
 
