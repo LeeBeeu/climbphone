@@ -7,7 +7,7 @@
 
 export const COLLECTIONS = [
   'sessions', 'ascents', 'plans', 'timerPresets', 'customExercises', 'workouts', 'checkins',
-  'strengthTests', 'weightEntries', 'weightGoals', 'weightPeriods',
+  'strengthTests', 'weightEntries', 'weightGoals', 'weightPeriods', 'physioLogs',
 ];
 export const MAPS = ['planChecks'];            // obiekt { klucz: wartość } – każdy klucz osobnym rekordem
 export const SINGLES = ['settings', 'nextSession']; // cały obiekt jako jeden rekord

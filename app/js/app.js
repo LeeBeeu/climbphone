@@ -11,6 +11,7 @@ import { renderSettings } from './settings.js';
 import { renderHelp } from './help.js';
 import { renderSession } from './session.js';
 import { renderMoonboard } from './moonboard.js';
+import { renderPhysio } from './physio.js';
 import { getState } from './store.js';
 import { initSync } from './sync.js';
 import { pwa } from './ui.js';
@@ -29,15 +30,18 @@ const routes = {
   trening: { title: 'Najbliższy trening', render: renderSession, tab: 'plany' },
   proby: { title: 'Próby na ścianie', render: renderAttempts, tab: 'timer' },
   moonboard: { title: 'Sesja MoonBoard', render: renderMoonboard, tab: 'przejscia' },
+  fizjo: { title: 'Fizjo', render: renderPhysio, tab: 'timer' },
   ustawienia: { title: 'Ustawienia', render: renderSettings },
   pomoc: { title: 'Pomoc', render: renderHelp, tab: 'pomoc' },
 };
 
 const view = document.getElementById('view');
+// Nazwa ekranu z adresu; część po „?” to parametry ekranu (np. #/fizjo?zestaw=lydki).
+const routeName = () => location.hash.replace(/^#\/?/, '').split('?')[0];
 let cleanup = null;
 
 function navigate() {
-  const name = location.hash.replace(/^#\/?/, '');
+  const name = routeName();
   const key = routes[name] ? name : 'waga';
   const route = routes[key];
 
@@ -56,8 +60,9 @@ function navigate() {
 const UI_KEY = 'climbphone.ui';
 const RESTORE_MS = 30 * 60 * 1000;
 function restoreRoute() {
-  const hash = location.hash.replace(/^#\/?/, '');
-  if (hash && hash !== HOME) return routes[hash] ? hash : HOME; // ktoś otworzył konkretny adres
+  const hash = routeName();
+  // Ktoś otworzył konkretny adres – zostaje razem z parametrami (np. fizjo?zestaw=lydki).
+  if (hash && hash !== HOME) return routes[hash] ? location.hash.replace(/^#\/?/, '') : HOME;
   try {
     const run = JSON.parse(localStorage.getItem('climbphone.run') || 'null');
     if (run && Date.now() - run.savedAt < RESUME_MAX_MS) return 'timer';
@@ -76,7 +81,7 @@ function restoreRoute() {
 // (zasady w nav-calc.js). Głębokość wpisu trzymamy w history.state.d – przeżywa przeładowanie strony.
 let depth = 0;
 let pendingTab = null; // zakładka do pokazania po cofnięciu historii
-const currentKey = () => { const n = location.hash.replace(/^#\/?/, ''); return routes[n] ? n : HOME; };
+const currentKey = () => { const n = routeName(); return routes[n] ? n : HOME; };
 
 function initHistory() {
   const d = history.state?.d;
@@ -121,7 +126,7 @@ initSync();
 // Dane przyszły z chmury – przerysuj ekran, chyba że ktoś właśnie coś wpisuje albo trwa timer / próby.
 let staleView = false;
 window.addEventListener('climbphone:remote', () => {
-  const route = location.hash.replace(/^#\/?/, '');
+  const route = routeName();
   const typing = view.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (typing || ['timer', 'proby'].includes(route) || view.querySelector('form')) { staleView = true; return; }
   rerender();
