@@ -58,7 +58,7 @@ export function renderScaleBt(view) {
     if (source.endsWith('0x2a9d')) note = `  → ${parseWeightMeasurement(bytes)} kg (standard)`;
     const company = /firma=0x([0-9a-f]{4})/.exec(source);
     const aaa = company && decodeAaa(parseInt(company[1], 16), bytes);
-    if (aaa) note += aaa.kind === 'weight' ? `  → ${aaa.kg} kg${aaa.final ? ' ✔ końcowy' : ''}` : '  → impedancja';
+    if (aaa) note += aaa.kind === 'weight' ? `  → ${aaa.kg} kg${aaa.final ? ' ✔ końcowy' : ''}` : `  → impedancja? p0–p3: ${toHex(aaa.bytes)} = ${aaa.raw} (18 bit: ${aaa.low}; 16 bit: ${aaa.raw & 0xffff})`;
     const c = weightCandidates(bytes, kg(), 0.25);
     if (c.length) note += `  ← możliwa masa: ${c.map(candidateText).join('; ')}`;
     log(`${source} [${bytes.length}] ${hex}${note}`);

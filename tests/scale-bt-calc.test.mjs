@@ -45,3 +45,15 @@ test('ważenie z obciążeniem: dzisiejsza masa i dociążenie', async () => {
   assert.equal(addedFromScale(98.15, 85.6), 12.6);
   assert.equal(addedFromScale(85.6, 85.6), 0);
 });
+
+test('waga AAA002: ramka impedancji – surowe liczby', async () => {
+  const { decodeAaa } = await import('../app/js/scale-bt-calc.js');
+  const key = 0x77;
+  const p = [0x00, 0x00, 0x13, 0x88, 0xa6]; // 5000
+  p.push((p.reduce((a, b) => a + b, 0) & 0x1f));
+  const bytes = new Uint8Array([1, 2, 3, 4, 5, 6, ...p.map((b) => b ^ key)]);
+  const r = decodeAaa(0x7713, bytes);
+  assert.equal(r.kind, 'impedance');
+  assert.equal(r.raw, 5000);
+  assert.equal(r.low, 5000);
+});

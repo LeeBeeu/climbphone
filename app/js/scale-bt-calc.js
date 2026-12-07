@@ -63,14 +63,21 @@ export const candidateText = (c) => `bajt ${c.offset}, ${c.endian}, ÷${c.div}`;
 
 export const AAA_NAMES = ['AAA002', 'AAA007', 'AAA013', 'AAA07A'];
 
-/** Odkoduj dane producenta wagi AAA: { kind: 'weight', kg, final } | { kind: 'impedance' } | null. */
+/**
+ * Odkoduj dane producenta wagi AAA: { kind: 'weight', kg, final } | { kind: 'impedance', raw, low, bytes } | null.
+ * Układ ramki impedancji nie jest opisany – zwracamy surowe liczby (raw = p0..p3 BE, low = 18 młodszych bitów),
+ * żeby rozpoznać go z pomiarów porównanych z Fitdays.
+ */
 export function decodeAaa(companyId, bytes) {
   if (!bytes || bytes.length < 12) return null;
   const key = (companyId >> 8) & 0xff;
   const p = Array.from({ length: 6 }, (_, i) => bytes[6 + i] ^ key);
   const sum = p[0] + p[1] + p[2] + p[3] + p[4];
   if ((sum & 0x1f) !== (p[5] & 0x1f)) return null;
-  if (p[4] === 0xa6) return { kind: 'impedance' };
+  if (p[4] === 0xa6) {
+    const raw = ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
+    return { kind: 'impedance', raw, low: raw & 0x3ffff, bytes: p.slice(0, 4) };
+  }
   if (p[4] !== 0xad) return null;
   const grams = ((p[1] & 0x03) << 16) | (p[2] << 8) | p[3];
   return { kind: 'weight', kg: Math.round(grams / 100) / 10, final: (p[0] & 0x80) !== 0 };
