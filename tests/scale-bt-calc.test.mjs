@@ -22,3 +22,13 @@ test('szukanie masy w pakiecie', () => {
   assert.ok(c.some((x) => x.offset === 6 && x.endian === 'LE' && x.div === 10));
   assert.deepEqual(weightCandidates(fromHex('00 00'), 0), []);
 });
+
+test('waga AAA002: odkodowanie masy z reklamy (XOR, suma kontrolna, wynik końcowy)', async () => {
+  const { decodeAaa, encodeAaa } = await import('../app/js/scale-bt-calc.js');
+  assert.deepEqual(decodeAaa(0xa7c1, encodeAaa(0xa7c1, 85.05)), { kind: 'weight', kg: 85.1, final: true });
+  assert.deepEqual(decodeAaa(0x3e00, encodeAaa(0x3e00, 84.2, false)), { kind: 'weight', kg: 84.2, final: false });
+  const bad = encodeAaa(0xa7c1, 85);
+  bad[9] ^= 0x01; // zepsuta masa → zła suma kontrolna
+  assert.equal(decodeAaa(0xa7c1, bad), null);
+  assert.equal(decodeAaa(0xa7c1, new Uint8Array(5)), null);
+});

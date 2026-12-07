@@ -54,3 +54,33 @@ export function weightCandidates(bytes, kg, tol = 0.05) {
 }
 
 export const candidateText = (c) => `bajt ${c.offset}, ${c.endian}, ÷${c.div}`;
+
+// ---------- Wagi „AAA002” (Fitdays / iComon, m.in. Raven) ----------
+// Waga nie przyjmuje połączeń – wynik rozgłasza w reklamie Bluetooth (dane producenta).
+// Bajty (bez 2 bajtów identyfikatora firmy): 0–5 adres wagi odwrotnie, 6–11 dane XOR starszy bajt identyfikatora.
+// Po odkodowaniu p[0..5]: p[0..3] liczba 32-bit BE (bit 31 = wynik końcowy, bity 0–17 = gramy), p[4] typ
+// (0xAD masa, 0xA6 impedancja), p[5] suma kontrolna: (p0+…+p4) & 0x1f. Opis wg openScale (AAAxHandler).
+
+export const AAA_NAMES = ['AAA002', 'AAA007', 'AAA013', 'AAA07A'];
+
+/** Odkoduj dane producenta wagi AAA: { kind: 'weight', kg, final } | { kind: 'impedance' } | null. */
+export function decodeAaa(companyId, bytes) {
+  if (!bytes || bytes.length < 12) return null;
+  const key = (companyId >> 8) & 0xff;
+  const p = Array.from({ length: 6 }, (_, i) => bytes[6 + i] ^ key);
+  const sum = p[0] + p[1] + p[2] + p[3] + p[4];
+  if ((sum & 0x1f) !== (p[5] & 0x1f)) return null;
+  if (p[4] === 0xa6) return { kind: 'impedance' };
+  if (p[4] !== 0xad) return null;
+  const grams = ((p[1] & 0x03) << 16) | (p[2] << 8) | p[3];
+  return { kind: 'weight', kg: Math.round(grams / 100) / 10, final: (p[0] & 0x80) !== 0 };
+}
+
+/** Pakiet wagi AAA o podanej masie – do testów. */
+export function encodeAaa(companyId, kg, final = true) {
+  const key = (companyId >> 8) & 0xff;
+  const g = Math.round(kg * 1000);
+  const p = [(final ? 0x80 : 0) | 0x11, (g >> 16) & 0x03, (g >> 8) & 0xff, g & 0xff, 0xad];
+  p.push((p.reduce((a, b) => a + b, 0) & 0x1f) | 0x40);
+  return new Uint8Array([0x11, 0x22, 0x33, 0x44, 0x55, 0x66, ...p.map((b) => b ^ key)]);
+}

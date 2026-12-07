@@ -10,6 +10,7 @@ import {
   changeStats, monthlyChanges, periodsInWindow, periodNames, validatePeriod, periodChange, maintenance,
 } from './weight-stats.js';
 import { bmi } from './profile-calc.js';
+import { btSupported, chooseDevice, watchScale, NO_WATCH_TEXT } from './scale-bt-read.js';
 
 const RANGES = [['14', '2 tyg.'], ['90', '3 mies.'], ['365', 'Rok'], ['all', 'Całość']];
 const STATUS = {
@@ -105,6 +106,8 @@ function entryHtml(m) {
         </label>
         <button type="button" class="btn step" data-step="0.1" aria-label="Więcej o 0,1 kg">+</button>
       </div>
+      ${!e && btSupported() ? `<div class="row bt-weigh"><button type="button" class="btn ghost" id="btWeigh">📶 Odczytaj z wagi</button></div>
+        <p class="muted" id="btStatus" hidden></p>` : ''}
       <details ${e ? 'open' : ''}>
         <summary>Data i godzina, % tłuszczu, notatka</summary>
         <div class="grid2">
@@ -632,6 +635,8 @@ export function renderWeight(view) {
       $('#kg').value = kg(Math.round((current + Number(b.dataset.step)) * 10) / 10);
     }));
 
+    $('#btWeigh')?.addEventListener('click', weighBt);
+
     $('#save').addEventListener('click', () => {
       const editing = editingId ? model.entries.find((x) => x.id === editingId) : null;
       const value = num($('#kg').value);
@@ -757,8 +762,45 @@ export function renderWeight(view) {
     });
   }
 
+  // Odczyt z wagi Bluetooth (AAA002 – Fitdays/Raven): wynik trafia do pola, zapis dalej przyciskiem „Zapisz wagę”.
+  let stopBt = null;
+  let btTimer = null;
+  function endBt() {
+    stopBt?.();
+    stopBt = null;
+    clearTimeout(btTimer);
+  }
+  async function weighBt() {
+    const $ = (sel) => view.querySelector(sel);
+    const status = (text) => { const el = $('#btStatus'); if (el) { el.hidden = false; el.textContent = text; } };
+    endBt();
+    let device;
+    try {
+      device = await chooseDevice({ filters: [{ namePrefix: 'AAA' }] });
+    } catch (e) {
+      if (e.name !== 'NotFoundError') status(`Bluetooth: ${e.message}`);
+      return;
+    }
+    try {
+      stopBt = await watchScale(device, {
+        onReading: ({ kg: value, final }) => {
+          const input = $('#kg');
+          if (input) input.value = kg(value);
+          if (!final) return status(`⏳ ${kg(value)} kg…`);
+          endBt();
+          status(`✔ Odczytano ${kg(value)} kg – sprawdź i zapisz.`);
+          navigator.vibrate?.(80);
+        },
+      });
+      status('Stań na wadze…');
+      btTimer = setTimeout(() => { endBt(); status('Nie dostałem wyniku z wagi. Spróbuj jeszcze raz.'); }, 90_000);
+    } catch (e) {
+      status(e.name === 'NO_WATCH' ? NO_WATCH_TEXT : `Bluetooth: ${e.message}`);
+    }
+  }
+
   const onResize = () => drawAll();
   window.addEventListener('resize', onResize);
   render();
-  return () => window.removeEventListener('resize', onResize);
+  return () => { endBt(); window.removeEventListener('resize', onResize); };
 }

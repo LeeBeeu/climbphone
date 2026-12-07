@@ -1,7 +1,8 @@
 // Waga Bluetooth – tryb testowy: łączy się z wagą (Web Bluetooth w Chrome na Androidzie), wypisuje jej usługi
 // i każdy pakiet danych. Dziennik do skopiowania służy do rozpoznania protokołu (Fitdays / iComon nie mają opisu).
 import { toast } from './ui.js';
-import { toHex, shortUuid, parseWeightMeasurement, weightCandidates, candidateText } from './scale-bt-calc.js';
+import { toHex, shortUuid, parseWeightMeasurement, weightCandidates, candidateText, decodeAaa, AAA_NAMES } from './scale-bt-calc.js';
+import { chooseDevice, watchScale, NO_WATCH_TEXT } from './scale-bt-read.js';
 
 // Usługi, do których prosimy o dostęp (Web Bluetooth pokaże tylko te z listy). Typowe dla tanich wag BLE.
 const SERVICES = [0x181d, 0x181b, 0xffb0, 0xfff0, 0xffe0, 0xffe5, 0xffa0, 0xffc0, 0xffd0, 0xfee7, 0x1530, 0x180a, 0x180f];
@@ -10,7 +11,7 @@ export function renderScaleBt(view) {
   const lines = [];
   const seen = new Map(); // ostatnia wartość danego źródła – pomijamy powtórki
   let device = null;
-  let abort = null;
+  let stopWatch = null;
   const supported = !!navigator.bluetooth;
 
   view.innerHTML = `
@@ -55,6 +56,9 @@ export function renderScaleBt(view) {
     seen.set(source, hex);
     let note = '';
     if (source.endsWith('0x2a9d')) note = `  → ${parseWeightMeasurement(bytes)} kg (standard)`;
+    const company = /firma=0x([0-9a-f]{4})/.exec(source);
+    const aaa = company && decodeAaa(parseInt(company[1], 16), bytes);
+    if (aaa) note += aaa.kind === 'weight' ? `  → ${aaa.kg} kg${aaa.final ? ' ✔ końcowy' : ''}` : '  → impedancja';
     const c = weightCandidates(bytes, kg(), 0.25);
     if (c.length) note += `  ← możliwa masa: ${c.map(candidateText).join('; ')}`;
     log(`${source} [${bytes.length}] ${hex}${note}`);
@@ -63,7 +67,7 @@ export function renderScaleBt(view) {
 
   async function find() {
     try {
-      device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
+      device = await chooseDevice({ optionalServices: SERVICES });
     } catch (e) {
       if (e.name !== 'NotFoundError') log(`Wybór urządzenia: ${e.name} ${e.message}`);
       return;
@@ -73,15 +77,19 @@ export function renderScaleBt(view) {
     device.addEventListener('gattserverdisconnected', () => { log('Rozłączono.'); state('Rozłączono.'); });
 
     // Część wag nie pozwala się połączyć, a masę rozgłasza w reklamie Bluetooth.
-    if (device.watchAdvertisements) {
-      device.addEventListener('advertisementreceived', (ev) => {
-        ev.manufacturerData.forEach((dv, company) => packet(`reklama firma=0x${company.toString(16).padStart(4, '0')}`, new Uint8Array(dv.buffer)));
-        ev.serviceData.forEach((dv, uuid) => packet(`reklama usługa=${shortUuid(uuid)}`, new Uint8Array(dv.buffer)));
+    try {
+      stopWatch = await watchScale(device, {
+        onRaw: (company, bytes) => packet(`reklama firma=0x${company.toString(16).padStart(4, '0')}`, bytes),
       });
-      abort = new AbortController();
-      try { await device.watchAdvertisements({ signal: abort.signal }); log('Nasłuch reklam: włączony.'); }
-      catch (e) { log(`Nasłuch reklam: niedostępny (${e.name}).`); }
-    } else log('Nasłuch reklam: brak w tej przeglądarce (chrome://flags → Experimental Web Platform features).');
+      log('Nasłuch reklam: włączony.');
+    } catch (e) {
+      log(e.name === 'NO_WATCH' ? `Nasłuch reklam: brak. ${NO_WATCH_TEXT}` : `Nasłuch reklam: ${e.name} ${e.message}`);
+    }
+    if (AAA_NAMES.includes(device.name)) {
+      log('Waga AAA rozgłasza wynik – bez łączenia. Stań na wadze.');
+      state(`Nasłuch: ${device.name}. Stań na wadze.`);
+      return;
+    }
 
     try {
       state('Łączenie…');
@@ -116,7 +124,7 @@ export function renderScaleBt(view) {
   }
 
   function stop() {
-    abort?.abort();
+    stopWatch?.();
     if (device?.gatt?.connected) device.gatt.disconnect();
   }
 
