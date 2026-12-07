@@ -76,6 +76,9 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v39 (7.12.2026): ekran testowy wagi pokazuje surowe liczby z ramki impedancji (typ 0xA6; `decodeAaa` zwraca
+  `raw`/`low`/`bytes`). W toku: % tłuszczu – użytkownik zbiera 2–3 pomiary boso (dziennik testu + wyniki Fitdays,
+  płeć/wiek/wzrost), potem rozpoznanie pola impedancji i własny wzór BIA dopasowany do Fitdays (dane tylko w telefonie).
 - Wersja v38 (7.12.2026, potwierdzona na telefonie): ważenie bez dotykania – ekran Waga sam nasłuchuje zapamiętanej wagi (`autoBt` przy otwarciu
   i powrocie z tła, do 5 min) i zapisuje wynik końcowy (`source: 'bluetooth'`) z „Cofnij”; wynik daleko od trendu
   (`validateWeight` – np. syn) tylko do pola. Timer: „📶 Zważ się z obciążeniem” – dociążenie = wynik − dzisiejsza
