@@ -76,11 +76,11 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v33 (6.12.2026): Dziennik – kolejność pozycji ↑↓ (ćwiczenia i pozycje bez serii w jednej liście,
+- Wersja v33 (6.12.2026, potwierdzona na telefonie): Dziennik – kolejność pozycji ↑↓ (ćwiczenia i pozycje bez serii w jednej liście,
   pole `ord`; `entryOrder`/`moveEntry`/`nextOrd` w `exercises.js`, bez `ord` stary układ). Nowe pozycje zawsze
   nieodhaczone (`done: false`), przycisk „✓ Odhacz wszystko”. Zestaw Fizjo jako punkt treningu (pozycja
   z `physio: setId`, na liście „▶ Ćwicz”); po „Ćwicz ze mną” odhacza się sam (`tickPhysioItem`).
-- Wersja v32 (6.12.2026): w Dzienniku po zapisaniu dzisiejszego treningu karta „🩺 Fizjo po treningu”
+- Wersja v32 (6.12.2026, potwierdzona na telefonie): w Dzienniku po zapisaniu dzisiejszego treningu karta „🩺 Fizjo po treningu”
   (`physioCta` w `journal.js`) – zestawy od razu w trybie „Ćwicz ze mną”; „Dopisz do dziennika” dodaje
   pozycję do najnowszego dzisiejszego treningu. Ikonka 🩺 przy dzisiejszych wpisach na liście.
 - Wersja v31 (6.12.2026, potwierdzona na telefonie): sekcja „Fizjo” (Timer → Zwisy | Próby | Fizjo; `#/fizjo`, `#/fizjo?zestaw=ID`,
