@@ -76,10 +76,16 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v36 (7.12.2026): przycisk „📶 Odczytaj z wagi” na ekranie Waga (`scale-bt-read.js`). Waga użytkownika to
+  „AAA002” (Fitdays/iComon): nie przyjmuje połączeń GATT, masę rozgłasza w danych producenta reklamy BLE –
+  `decodeAaa` w `scale-bt-calc.js` (bajty 6–11 XOR starszy bajt ID firmy, suma kontrolna, bit końcowego wyniku,
+  gramy 18 bitów; opis wg openScale AAAxHandler, kod własny). Wymaga `watchAdvertisements` = w Chrome na Androidzie
+  flaga chrome://flags „Experimental Web Platform features”; `optionalManufacturerData` = wszystkie ID firm
+  (ID zmienia się, bo jest kluczem XOR). Wynik tylko wpisuje się w pole – zapis przyciskiem „Zapisz wagę”.
 - Wersja v35 (7.12.2026): „📶 Waga Bluetooth – test” (`#/wagabt`, Ustawienia → Masa ciała; `scale-bt.js`,
   `scale-bt-calc.js`). Waga Raven z aplikacją Fitdays (iComon) – protokół nieopisany, więc najpierw tryb testowy:
   Web Bluetooth (tylko Chrome), lista usług/cech, powiadomienia i reklamy BLE jako hex, podpowiedź pozycji masy
-  (`weightCandidates`), „Kopiuj dziennik”. Do zrobienia: dekoder po dzienniku od użytkownika → przycisk na ekranie Waga.
+  (`weightCandidates`), „Kopiuj dziennik”.
 - Wersja v34 (7.12.2026, potwierdzona na telefonie): przypomnienie fizjo (np. łydki o 20:00) – karta „⏰ Przypomnienie” w zestawie,
   `settings.physioReminders = {setId: {time}}`. Baner „⏰ Ćwiczenia na dziś” (`showReminderBanner` w app.js,
   `remindersDue` w physio-calc.js) od tej godziny na Waga/Dziennik/Timer/Fizjo dla osób, które dziś nie ćwiczyły;
