@@ -77,12 +77,13 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v43 (7.12.2026): kopia zapasowa tylko w Ustawieniach (decyzja użytkownika) – bez karty przypomnienia na
+  ekranie Dziś i bez ustawienia „Przypominaj o kopii” (`backupReminderHtml` usunięte; `backupStatus` zostaje do daty).
 - Wersja v42 (7.12.2026, potwierdzona na telefonie): przebudowa nawigacji, etap 3 z 3 (koniec). Dziennik: przy treningu linia „🧗 Przejścia (n): …”
   z przejściami z tego dnia (`ascentsByDate`/`ascentsSummary` w `journal-calc.js`, kolejność wg `gradeIndex`), także
   w kalendarzu dla dnia bez treningu; bez linków Biblioteka/Analityka (są w Planach/Postępach). Pomoc („Gdzie co jest”),
   napisy w aplikacji, README i specyfikacja opisują nowy układ 5 zakładek.
-- Wersja v41 (7.12.2026, potwierdzona na telefonie): przebudowa nawigacji, etap 2 z 3. Ekran „Dziś” (`today.js`, start): kopia zapasowa,
-  karta Waga (dzisiejszy pomiar/trend, waga BT bez dotykania), najbliższy trening, dzisiejsze wpisy dziennika i plan
+- Wersja v41 (7.12.2026, potwierdzona na telefonie): przebudowa nawigacji, etap 2 z 3. Ekran „Dziś” (`today.js`, start): karta Waga (dzisiejszy pomiar/trend, waga BT bez dotykania), najbliższy trening, dzisiejsze wpisy dziennika i plan
   tygodnia w kafelkach (`weekPlanStatus` w `today-calc.js`), karta Fizjo (zestawy z przypomnieniem, ✓/▶ osoba; baner
   fizjo nie pokazuje się na Dziś). Postępy = waga | testy | analityka | rekordy (`records.js`, wyjęte z profilu
   w Ustawieniach). Wspólne ważenie BT z zapisem i „Cofnij”: `scale-weigher.js` (`createWeigher`) – Dziś i Waga.
