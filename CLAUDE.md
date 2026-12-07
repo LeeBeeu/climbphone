@@ -18,12 +18,13 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 ## Technika
 
 - Czysty JavaScript (moduły ES), **bez kroku budowania**. Kod w `app/`, testy w `tests/`.
-- Router na `location.hash` (`app/js/app.js`, mapa `routes`; `tab` = zakładka podświetlona na dolnym pasku).
+- Router na `location.hash` (`app/js/app.js`, mapa `routes`; `tab` = zakładka dolnego paska: dzis / trening /
+  dziennik / postepy / plany; sekcje zakładki w mapie `SECTIONS`). Nowa funkcja = nowa sekcja, nie nowa zakładka.
 - Cały stan w jednym obiekcie w localStorage `climbphone.v1` (`app/js/store.js`): `getState()`, `update(mutator)`,
   `normalize()` uzupełnia brakujące pola domyślnymi. Nowa kolekcja = dopisz ją do `defaults()` w store.js
   **i** do `COLLECTIONS`/`MAPS`/`SINGLES` w `app/js/sync-calc.js`, inaczej nie będzie synchronizowana.
 - Logika obliczeń w czystych modułach `*-calc.js` (bez DOM) z testami; ekrany w modułach bez `-calc`.
-- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 116 testów.
+- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 145 testów.
 - Podgląd: `npm start` (= `node server.cjs`, port 5173); konfiguracja podglądu w `.claude/launch.json`.
 - Biblioteka ćwiczeń (`app/js/library-data.js`, ok. 91 ćwiczeń) – opisy **własnymi słowami**; nie kopiujemy
   treści Crimpd ani innych aplikacji (są chronione, a repozytorium jest publiczne).
@@ -76,17 +77,20 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v41 (7.12.2026): przebudowa nawigacji, etap 2 z 3. Ekran „Dziś” (`today.js`, start): kopia zapasowa,
+- Wersja v42 (7.12.2026): przebudowa nawigacji, etap 3 z 3 (koniec). Dziennik: przy treningu linia „🧗 Przejścia (n): …”
+  z przejściami z tego dnia (`ascentsByDate`/`ascentsSummary` w `journal-calc.js`, kolejność wg `gradeIndex`), także
+  w kalendarzu dla dnia bez treningu; bez linków Biblioteka/Analityka (są w Planach/Postępach). Pomoc („Gdzie co jest”),
+  napisy w aplikacji, README i specyfikacja opisują nowy układ 5 zakładek.
+- Wersja v41 (7.12.2026, potwierdzona na telefonie): przebudowa nawigacji, etap 2 z 3. Ekran „Dziś” (`today.js`, start): kopia zapasowa,
   karta Waga (dzisiejszy pomiar/trend, waga BT bez dotykania), najbliższy trening, dzisiejsze wpisy dziennika i plan
   tygodnia w kafelkach (`weekPlanStatus` w `today-calc.js`), karta Fizjo (zestawy z przypomnieniem, ✓/▶ osoba; baner
   fizjo nie pokazuje się na Dziś). Postępy = waga | testy | analityka | rekordy (`records.js`, wyjęte z profilu
   w Ustawieniach). Wspólne ważenie BT z zapisem i „Cofnij”: `scale-weigher.js` (`createWeigher`) – Dziś i Waga.
-  Zostaje etap 3: Dziennik (Treningi | Przejścia) dopracowany, Pomoc, README i specyfikacja pod nowy układ.
-- Wersja v40 (7.12.2026): przebudowa nawigacji, etap 1 z 3. Dolny pasek: Dziś · Trening · Dziennik · Postępy · Plany
+- Wersja v40 (7.12.2026, potwierdzona na telefonie): przebudowa nawigacji, etap 1 z 3. Dolny pasek: Dziś · Trening · Dziennik · Postępy · Plany
   (`tab` w `routes`, app.js). Pasek sekcji nad ekranem (`#subnav`, mapa `SECTIONS`): Trening = trening (najbliższy) |
   timer | proby | moonboard | fizjo; Dziennik = dziennik | przejscia; Postępy = testy | analityka; Plany = plany |
   biblioteka. Sekcja podmienia wpis historii; zakładka pamięta ostatnią sekcję (`lastSection`), drugie dotknięcie →
-  pierwsza sekcja. `HOME = 'dzis'` (nav-calc), `ALIASES = { waga: 'dzis' }` dla starych adresów.
+  pierwsza sekcja. `HOME = 'dzis'` (nav-calc); od v41 `waga` = Postępy → Waga, `ALIASES` puste (miejsce na stare adresy).
   Nowe funkcje = nowa sekcja w istniejącej zakładce, nie nowa zakładka.
 - Wersja v39 (7.12.2026): ekran testowy wagi pokazuje surowe liczby z ramki impedancji (typ 0xA6; `decodeAaa` zwraca
   `raw`/`low`/`bytes`). W toku: % tłuszczu – użytkownik zbiera 2–3 pomiary boso (dziennik testu + wyniki Fitdays,
