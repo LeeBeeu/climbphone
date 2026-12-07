@@ -10,7 +10,7 @@ import {
   changeStats, monthlyChanges, periodsInWindow, periodNames, validatePeriod, periodChange, maintenance,
 } from './weight-stats.js';
 import { bmi } from './profile-calc.js';
-import { btSupported, chooseDevice, watchScale, NO_WATCH_TEXT, rememberDevice, rememberedDevice, rememberedInfo, forgetDevice } from './scale-bt-read.js';
+import { btSupported, getScale, watchScale, NO_WATCH_TEXT, rememberedInfo, forgetDevice } from './scale-bt-read.js';
 
 const RANGES = [['14', '2 tyg.'], ['90', '3 mies.'], ['365', 'Rok'], ['all', 'Całość']];
 const STATUS = {
@@ -638,7 +638,9 @@ export function renderWeight(view) {
     }));
 
     $('#btWeigh')?.addEventListener('click', () => weighBt());
-    $('#btForget')?.addEventListener('click', () => { endBt(); forgetDevice(); render(); });
+    $('#btForget')?.addEventListener('click', () => { endBt(); forgetDevice(); btMsg = null; render(); });
+    $('#btStatus')?.addEventListener('click', (ev) => { if (ev.target.closest('#btUndo')) undoBt(); });
+    showBtStatus();
 
     $('#save').addEventListener('click', () => {
       const editing = editingId ? model.entries.find((x) => x.id === editingId) : null;
@@ -765,51 +767,92 @@ export function renderWeight(view) {
     });
   }
 
-  // Odczyt z wagi Bluetooth (AAA002 – Fitdays/Raven): wynik trafia do pola, zapis dalej przyciskiem „Zapisz wagę”.
+  // Odczyt z wagi Bluetooth (AAA002 – Fitdays/Raven). Po otwarciu ekranu nasłuch rusza sam (zapamiętana waga),
+  // a wynik końcowy zapisuje się od razu – z przyciskiem „Cofnij”. Wynik daleki od trendu (np. waży się syn)
+  // tylko trafia do pola, do ręcznego zapisu.
   let stopBt = null;
   let btTimer = null;
+  let btMsg = null; // { text, undoId } – przeżywa przerysowanie ekranu
+  let lastSaved = null; // { kg, at } – waga powtarza wynik końcowy, nie zapisujemy go dwa razy
   function endBt() {
     stopBt?.();
     stopBt = null;
     clearTimeout(btTimer);
   }
-  async function weighBt(pick = false) {
-    const $ = (sel) => view.querySelector(sel);
-    const status = (text) => { const el = $('#btStatus'); if (el) { el.hidden = false; el.textContent = text; } };
-    endBt();
-    // Najpierw zapamiętana waga (bez okna wyboru), inaczej lista urządzeń.
-    let device = pick ? null : await rememberedDevice();
-    if (!device) {
-      try {
-        device = await chooseDevice({ filters: [{ namePrefix: 'AAA' }] });
-      } catch (e) {
-        if (e.name !== 'NotFoundError') status(`Bluetooth: ${e.message}`);
-        return;
-      }
-      const first = !rememberedInfo();
-      rememberDevice(device);
-      if (first) render(); // pokaż „Waga: … · wybierz inną”
+  function showBtStatus() {
+    const el = view.querySelector('#btStatus');
+    if (!el) return;
+    el.hidden = !btMsg?.text;
+    if (!btMsg?.text) return;
+    el.innerHTML = `${esc(btMsg.text)}${btMsg.undoId ? ' <button type="button" class="link" id="btUndo">Cofnij</button>' : ''}`;
+  }
+  const btStatus = (text, undoId = null) => { btMsg = { text, undoId }; showBtStatus(); };
+  function undoBt() {
+    const id = btMsg?.undoId;
+    if (!id) return;
+    update((s) => { s.weightEntries = s.weightEntries.filter((x) => x.id !== id); });
+    btMsg = { text: 'Cofnięto zapis z wagi.' };
+    render();
+  }
+  function saveFromScale(value) {
+    const input = view.querySelector('#kg');
+    if (input) input.value = kg(value);
+    navigator.vibrate?.(80);
+    if (editingId) return btStatus(`✔ Odczytano ${kg(value)} kg – sprawdź i zapisz.`);
+    if (lastSaved && lastSaved.kg === value && Date.now() - lastSaved.at < 5 * 60_000) return;
+    const check = W.validateWeight(value, model.last?.trend);
+    if (check.error || check.warning) {
+      return btStatus(`Odczytano ${kg(value)} kg – daleko od trendu, nie zapisałem. Jeśli to Twój pomiar, naciśnij „Zapisz wagę”.`);
     }
+    const now = W.toLocalISO(new Date());
+    const id = uid();
+    update((s) => s.weightEntries.push({
+      id, measured_at: now, weight_kg: value, body_fat_pct: null, note: '', source: 'bluetooth', created_at: now, updated_at: now,
+    }));
+    lastSaved = { kg: value, at: Date.now() };
+    btMsg = { text: `✔ Zapisano ${kg(value)} kg z wagi.`, undoId: id };
+    render();
+  }
+  async function weighBt({ auto = false } = {}) {
+    if (stopBt) { if (!auto) btStatus('Stań na wadze…'); return; } // już słuchamy
+    let device;
+    try {
+      device = await getScale({ allowPick: !auto });
+    } catch (e) {
+      if (e.name !== 'NotFoundError') btStatus(`Bluetooth: ${e.message}`);
+      return;
+    }
+    if (!device) return;
+    if (!auto && rememberedInfo() && !view.querySelector('#btForget')) render(); // pokaż „Waga: … · wybierz inną”
     try {
       stopBt = await watchScale(device, {
         onReading: ({ kg: value, final }) => {
-          const input = $('#kg');
-          if (input) input.value = kg(value);
-          if (!final) return status(`⏳ ${kg(value)} kg…`);
+          if (!final) {
+            const input = view.querySelector('#kg');
+            if (input) input.value = kg(value);
+            return btStatus(`⏳ ${kg(value)} kg…`);
+          }
           endBt();
-          status(`✔ Odczytano ${kg(value)} kg – sprawdź i zapisz.`);
-          navigator.vibrate?.(80);
+          saveFromScale(value);
         },
       });
-      status('Stań na wadze…');
-      btTimer = setTimeout(() => { endBt(); status('Nie dostałem wyniku z wagi. Spróbuj jeszcze raz.'); }, 90_000);
+      btStatus(auto ? '📶 Czekam na wagę – stań na niej.' : 'Stań na wadze…');
+      btTimer = setTimeout(() => {
+        endBt();
+        if (auto) { btMsg = null; showBtStatus(); } else btStatus('Nie dostałem wyniku z wagi. Spróbuj jeszcze raz.');
+      }, auto ? 5 * 60_000 : 90_000);
     } catch (e) {
-      status(e.name === 'NO_WATCH' ? NO_WATCH_TEXT : `Bluetooth: ${e.message}`);
+      if (!auto) btStatus(e.name === 'NO_WATCH' ? NO_WATCH_TEXT : `Bluetooth: ${e.message}`);
     }
   }
+  // Rano: otwierasz aplikację (albo wraca z tła) na ekranie Waga – nasłuch rusza bez dotykania.
+  const autoBt = () => { if (btSupported() && rememberedInfo() && !editingId) weighBt({ auto: true }); };
+  const onVisible = () => { if (document.visibilityState === 'visible') autoBt(); else endBt(); };
+  document.addEventListener('visibilitychange', onVisible);
 
   const onResize = () => drawAll();
   window.addEventListener('resize', onResize);
   render();
-  return () => { endBt(); window.removeEventListener('resize', onResize); };
+  autoBt();
+  return () => { endBt(); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('resize', onResize); };
 }

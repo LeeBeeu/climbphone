@@ -1,4 +1,6 @@
 import { getState, update, uid } from './store.js';
+import { btSupported, getScale, watchScale, NO_WATCH_TEXT } from './scale-bt-read.js';
+import { todayWeight, addedFromScale } from './scale-bt-calc.js';
 import { esc, toast, today, fmtSeconds, fmtDuration, plural, fmtDate } from './ui.js';
 import {
   currentBodyWeight, loadFromAdded, addedFromPct, fmtAdded, BW_STALE_DAYS, PCT_MIN, PCT_MAX,
@@ -24,9 +26,12 @@ const FIELDS = [
 const LOAD_DEFAULTS = { load_mode: 'kg', added_kg: 0, load_pct: 100 };
 const kgText = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
 
-// Masa ciała do obliczeń: trend z zakładki Waga, a gdy brak pomiarów – wartość wpisana w timerze.
+// Masa ciała do obliczeń: dzisiejszy pomiar (np. z wagi przed treningiem), inaczej trend z zakładki Waga,
+// a gdy brak pomiarów – wartość wpisana w timerze.
 function bodyWeight() {
   const s = getState();
+  const tw = todayWeight(s.weightEntries, today());
+  if (tw) return { kg: tw, date: today(), ageDays: 0, source: 'today' };
   const bw = currentBodyWeight(s.weightEntries, s.settings);
   if (bw) return { ...bw, source: 'trend' };
   const manual = Number(s.settings.hang_body_weight_kg);
@@ -293,8 +298,9 @@ export function renderTimer(view) {
     const bw = bodyWeight();
     const pct = config.load_mode === 'pct';
     const last = lastHangLoad(selectedId);
-    const bwLine = bw?.source === 'trend'
-      ? `<p class="muted">Masa ciała: <strong>${kgText(bw.kg)} kg</strong> <small>(trend z zakładki Waga, ${fmtDate(bw.date)})</small></p>`
+    const bwLine = bw?.source === 'trend' || bw?.source === 'today'
+      ? `<p class="muted">Masa ciała: <strong>${kgText(bw.kg)} kg</strong> <small>(${bw.source === 'today'
+        ? 'dzisiejszy pomiar' : `trend z zakładki Waga, ${fmtDate(bw.date)}`})</small></p>`
       : `<label class="field"><span>Masa ciała (kg) <small>– brak pomiarów w zakładce Waga</small></span>
           <input type="number" id="bw" inputmode="decimal" step="0.1" min="30" max="200" value="${bw?.kg ?? ''}" placeholder="np. 75"></label>`;
     return `
@@ -309,6 +315,8 @@ export function renderTimer(view) {
             min="${pct ? PCT_MIN : -100}" max="${pct ? PCT_MAX : 150}" value="${pct ? config.load_pct : config.added_kg}">
         </label>
         ${bwLine}
+        ${btSupported() ? `<button type="button" class="btn ghost" id="btLoad">📶 Zważ się z obciążeniem</button>
+          <p class="muted" id="btLoadMsg" ${btLoadMsg ? '' : 'hidden'}>${esc(btLoadMsg || '')}</p>` : ''}
         <p id="lout"></p>
         ${bw?.source === 'trend' && bw.ageDays > BW_STALE_DAYS
           ? `<p class="hint">Ostatni pomiar wagi ${bw.ageDays} dni temu – zważ się, żeby % masy ciała był aktualny.</p>` : ''}
@@ -407,7 +415,59 @@ export function renderTimer(view) {
       update((s) => { s.settings.hang_body_weight_kg = v >= 30 && v <= 200 ? v : null; });
       updateLoadOut();
     });
+    view.querySelector('#btLoad')?.addEventListener('click', weighWithLoad);
     updateLoadOut();
+  }
+
+  // ---------- Ważenie z obciążeniem (waga Bluetooth) ----------
+  // Stajesz na wadze w pasie z ciężarkami: dociążenie = wynik − dzisiejsza masa ciała. Gdy dziś jeszcze nie ważono,
+  // najpierw pomiar bez obciążenia (zapisany w zakładce Waga), potem z obciążeniem.
+  let btLoadMsg = '';
+  let stopLoadBt = null;
+  const loadMsg = (text) => {
+    btLoadMsg = text;
+    const el = view.querySelector('#btLoadMsg');
+    if (el) { el.hidden = !text; el.textContent = text; }
+  };
+  function endLoadBt() { stopLoadBt?.(); stopLoadBt = null; }
+  async function weighWithLoad() {
+    endLoadBt();
+    let device;
+    try { device = await getScale(); } catch (e) {
+      if (e.name !== 'NotFoundError') loadMsg(`Bluetooth: ${e.message}`);
+      return;
+    }
+    let body = todayWeight(getState().weightEntries, today());
+    const ask = () => loadMsg(body
+      ? `Masa dziś: ${kgText(body)} kg. Stań na wadze z obciążeniem…`
+      : 'Najpierw stań na wadze bez obciążenia…');
+    try {
+      stopLoadBt = await watchScale(device, {
+        onReading: ({ kg, final }) => {
+          if (!final) return loadMsg(`⏳ ${kgText(kg)} kg…`);
+          navigator.vibrate?.(80);
+          if (!body) {
+            body = kg;
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const iso = `${today()}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+            update((s) => s.weightEntries.push({
+              id: uid(), measured_at: iso, weight_kg: kg, body_fat_pct: null, note: '', source: 'bluetooth', created_at: iso, updated_at: iso,
+            }));
+            return loadMsg(`✔ Masa ciała ${kgText(kg)} kg (zapisana w Wadze). Zejdź, załóż obciążenie i stań ponownie…`);
+          }
+          if (Math.abs(kg - body) < 0.3) return ask(); // to znowu sama masa ciała
+          endLoadBt();
+          const added = addedFromScale(kg, body);
+          setAdded(added);
+          loadMsg(`✔ ${kgText(kg)} kg − ${kgText(body)} kg = ${fmtAdded(added)}`);
+          renderSetup();
+        },
+      });
+      ask();
+    } catch (e) {
+      loadMsg(e.name === 'NO_WATCH' ? NO_WATCH_TEXT : `Bluetooth: ${e.message}`);
+    }
   }
 
   function refreshProgress() {
@@ -746,5 +806,6 @@ export function renderTimer(view) {
     if (run?.interval) clearInterval(run.interval);
     unlockScreen();
     document.removeEventListener('visibilitychange', onVisibility);
+    endLoadBt();
   };
 }

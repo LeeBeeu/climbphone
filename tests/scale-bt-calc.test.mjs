@@ -32,3 +32,16 @@ test('waga AAA002: odkodowanie masy z reklamy (XOR, suma kontrolna, wynik końco
   assert.equal(decodeAaa(0xa7c1, bad), null);
   assert.equal(decodeAaa(0xa7c1, new Uint8Array(5)), null);
 });
+
+test('ważenie z obciążeniem: dzisiejsza masa i dociążenie', async () => {
+  const { todayWeight, addedFromScale } = await import('../app/js/scale-bt-calc.js');
+  const entries = [
+    { measured_at: '2026-12-06T07:00:00', weight_kg: 86 },
+    { measured_at: '2026-12-07T07:10:00', weight_kg: 85.2 },
+    { measured_at: '2026-12-07T18:30:00', weight_kg: 85.6 },
+  ];
+  assert.equal(todayWeight(entries, '2026-12-07'), 85.6);
+  assert.equal(todayWeight(entries, '2026-12-08'), null);
+  assert.equal(addedFromScale(98.15, 85.6), 12.6);
+  assert.equal(addedFromScale(85.6, 85.6), 0);
+});

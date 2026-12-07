@@ -84,3 +84,15 @@ export function encodeAaa(companyId, kg, final = true) {
   p.push((p.reduce((a, b) => a + b, 0) & 0x1f) | 0x40);
   return new Uint8Array([0x11, 0x22, 0x33, 0x44, 0x55, 0x66, ...p.map((b) => b ^ key)]);
 }
+
+// ---------- Ważenie z obciążeniem (chwytotablica) ----------
+
+/** Ostatni dzisiejszy pomiar wagi [kg] albo null (`measured_at` w czasie lokalnym 'RRRR-MM-DDTHH:MM…'). */
+export function todayWeight(entries, todayKey) {
+  const today = (entries || []).filter((e) => String(e.measured_at).slice(0, 10) === todayKey && e.weight_kg > 0);
+  if (!today.length) return null;
+  return today.reduce((a, b) => (String(b.measured_at) > String(a.measured_at) ? b : a)).weight_kg;
+}
+
+/** Dociążenie [kg] z ważenia: masa z obciążeniem − masa ciała, zaokrąglone do 0,1 kg. */
+export const addedFromScale = (totalKg, bodyKg) => Math.round((totalKg - bodyKg) * 10) / 10;

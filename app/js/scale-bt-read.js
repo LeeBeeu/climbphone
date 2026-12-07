@@ -69,4 +69,16 @@ export async function rememberedDevice() {
   } catch { return null; }
 }
 
+/**
+ * Waga do nasłuchu: zapamiętana (bez okna wyboru), a gdy jej brak i `allowPick` – okno wyboru (wymaga dotknięcia
+ * przycisku). Zwraca urządzenie albo null; anulowanie wyboru rzuca NotFoundError.
+ */
+export async function getScale({ allowPick = true } = {}) {
+  const known = await rememberedDevice();
+  if (known || !allowPick) return known;
+  const device = await chooseDevice({ filters: [{ namePrefix: 'AAA' }] });
+  rememberDevice(device);
+  return device;
+}
+
 export const NO_WATCH_TEXT = 'Chrome nie nasłuchuje wag Bluetooth. Wpisz w pasku adresu chrome://flags, włącz „Experimental Web Platform features” i uruchom Chrome ponownie.';
