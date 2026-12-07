@@ -76,6 +76,11 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v34 (7.12.2026): przypomnienie fizjo (np. łydki o 20:00) – karta „⏰ Przypomnienie” w zestawie,
+  `settings.physioReminders = {setId: {time}}`. Baner „⏰ Ćwiczenia na dziś” (`showReminderBanner` w app.js,
+  `remindersDue` w physio-calc.js) od tej godziny na Waga/Dziennik/Timer/Fizjo dla osób, które dziś nie ćwiczyły;
+  przycisk „▶ osoba” = `#/fizjo?zestaw=ID&cw=1&kto=personId`; ✕ ukrywa do jutra (`climbphone.reminderHidden`).
+  PWA nie zaplanuje powiadomienia – robi to kalendarz: plik .ics (`reminderIcs`, codziennie, alarm) albo link Google.
 - Wersja v33 (6.12.2026, potwierdzona na telefonie): Dziennik – kolejność pozycji ↑↓ (ćwiczenia i pozycje bez serii w jednej liście,
   pole `ord`; `entryOrder`/`moveEntry`/`nextOrd` w `exercises.js`, bez `ord` stary układ). Nowe pozycje zawsze
   nieodhaczone (`done: false`), przycisk „✓ Odhacz wszystko”. Zestaw Fizjo jako punkt treningu (pozycja
