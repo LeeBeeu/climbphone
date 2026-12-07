@@ -76,6 +76,9 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v37 (7.12.2026): zapamiętana waga – po pierwszym wyborze `climbphone.scaleDevice` ({id, name}),
+  potem `navigator.bluetooth.getDevices()` bez okna wyboru (`rememberedDevice` w `scale-bt-read.js`); link „wybierz inną”.
+  Bez getDevices (flaga chrome://flags „Web Bluetooth new permissions backend”) – lista jak wcześniej i podpowiedź.
 - Wersja v36 (7.12.2026, potwierdzona na telefonie): przycisk „📶 Odczytaj z wagi” na ekranie Waga (`scale-bt-read.js`). Waga użytkownika to
   „AAA002” (Fitdays/iComon): nie przyjmuje połączeń GATT, masę rozgłasza w danych producenta reklamy BLE –
   `decodeAaa` w `scale-bt-calc.js` (bajty 6–11 XOR starszy bajt ID firmy, suma kontrolna, bit końcowego wyniku,
