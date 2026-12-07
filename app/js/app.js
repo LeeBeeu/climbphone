@@ -13,6 +13,8 @@ import { renderSession } from './session.js';
 import { renderMoonboard } from './moonboard.js';
 import { renderPhysio } from './physio.js';
 import { renderScaleBt } from './scale-bt.js';
+import { renderToday } from './today.js';
+import { renderRecords } from './records.js';
 import { setById as physioSet } from './physio-data.js';
 import { peopleOf, remindersDue } from './physio-calc.js';
 import { getState } from './store.js';
@@ -24,7 +26,7 @@ import { HOME, tabAction } from './nav-calc.js';
 // Ekrany. `tab` = zakładka dolnego paska (dzis / trening / dziennik / postepy / plany); ekrany jednej zakładki
 // przełącza pasek sekcji nad ekranem (SECTIONS). Nowa funkcja = nowy ekran w istniejącej zakładce, nie nowa zakładka.
 const routes = {
-  dzis: { title: 'Dziś', render: renderWeight, tab: 'dzis' },
+  dzis: { title: 'Dziś', render: renderToday, tab: 'dzis' },
   trening: { title: 'Najbliższy trening', render: renderSession, tab: 'trening' },
   timer: { title: 'Timer chwytotablicy', render: renderTimer, tab: 'trening' },
   proby: { title: 'Próby na ścianie', render: renderAttempts, tab: 'trening' },
@@ -32,22 +34,24 @@ const routes = {
   fizjo: { title: 'Fizjo', render: renderPhysio, tab: 'trening' },
   dziennik: { title: 'Dziennik treningów', render: renderJournal, tab: 'dziennik' },
   przejscia: { title: 'Przejścia', render: renderAscents, wide: true, tab: 'dziennik' },
+  waga: { title: 'Masa ciała', render: renderWeight, tab: 'postepy' },
   testy: { title: 'Testy siły', render: renderTests, tab: 'postepy' },
   analityka: { title: 'Analityka', render: renderAnalytics, tab: 'postepy' },
+  rekordy: { title: 'Rekordy wycen', render: renderRecords, tab: 'postepy' },
   plany: { title: 'Plany treningowe', render: renderPlans, tab: 'plany' },
   biblioteka: { title: 'Biblioteka ćwiczeń', render: renderLibrary, tab: 'plany' },
-  wagabt: { title: 'Waga Bluetooth', render: renderScaleBt, tab: 'dzis' },
+  wagabt: { title: 'Waga Bluetooth', render: renderScaleBt, tab: 'postepy' },
   ustawienia: { title: 'Ustawienia', render: renderSettings },
   pomoc: { title: 'Pomoc', render: renderHelp, tab: 'pomoc' },
 };
 // Stare adresy (zakładki sprzed przebudowy, linki w kalendarzu) – dalej działają.
-const ALIASES = { waga: 'dzis' };
+const ALIASES = {};
 
 // Pasek sekcji w zakładce: [ekran, ikona, nazwa]. Pierwszy ekran = domyślny po dotknięciu zakładki.
 const SECTIONS = {
   trening: [['trening', '📋', 'Trening'], ['timer', '⏱', 'Zwisy'], ['proby', '🔁', 'Próby'], ['moonboard', '🌙', 'MoonBoard'], ['fizjo', '🩺', 'Fizjo']],
   dziennik: [['dziennik', '📓', 'Treningi'], ['przejscia', '🧗', 'Przejścia']],
-  postepy: [['testy', '📈', 'Testy'], ['analityka', '📊', 'Analityka']],
+  postepy: [['waga', '⚖️', 'Waga'], ['testy', '📈', 'Testy'], ['analityka', '📊', 'Analityka'], ['rekordy', '🏆', 'Rekordy']],
   plany: [['plany', '📋', 'Plany'], ['biblioteka', '📚', 'Biblioteka']],
 };
 // Ostatnio otwarta sekcja każdej zakładki – zakładka wraca tam, gdzie skończyłeś.
@@ -100,7 +104,7 @@ subnav.addEventListener('click', (e) => {
 // Przypomnienie fizjo (np. łydki o 20:00): baner na ekranach startowych, gdy ktoś dziś jeszcze nie ćwiczył.
 // Powiadomienie poza aplikacją daje wydarzenie w kalendarzu telefonu (physio.js).
 const REM_HIDDEN_KEY = 'climbphone.reminderHidden';
-const BANNER_ROUTES = ['dzis', 'dziennik', 'trening', 'timer', 'fizjo'];
+const BANNER_ROUTES = ['dziennik', 'trening', 'timer', 'fizjo']; // Dziś ma własną kartę Fizjo
 function showReminderBanner() {
   document.getElementById('remBanner')?.remove();
   const name = routeName() || HOME;

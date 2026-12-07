@@ -1,6 +1,7 @@
 import { getState, update, uid } from './store.js';
 import { btSupported, getScale, watchScale, NO_WATCH_TEXT } from './scale-bt-read.js';
 import { todayWeight, addedFromScale } from './scale-bt-calc.js';
+import { toLocalISO } from './weight-calc.js';
 import { esc, toast, today, fmtSeconds, fmtDuration, plural, fmtDate } from './ui.js';
 import {
   currentBodyWeight, loadFromAdded, addedFromPct, fmtAdded, BW_STALE_DAYS, PCT_MIN, PCT_MAX,
@@ -447,9 +448,7 @@ export function renderTimer(view) {
           navigator.vibrate?.(80);
           if (!body) {
             body = kg;
-            const now = new Date();
-            const pad = (n) => String(n).padStart(2, '0');
-            const iso = `${today()}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+            const iso = toLocalISO(new Date());
             update((s) => s.weightEntries.push({
               id: uid(), measured_at: iso, weight_kg: kg, body_fat_pct: null, note: '', source: 'bluetooth', created_at: iso, updated_at: iso,
             }));

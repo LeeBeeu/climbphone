@@ -5,12 +5,12 @@ import * as W from './weight-calc.js';
 import { parseWeightCsv, splitDuplicates, toWeightCsv } from './weight-csv.js';
 import { strengthProtocols, strengthSeries, fmtAdded } from './load-calc.js';
 import { testStrengthEntries } from './tests-calc.js';
-import { backupReminderHtml, bindBackupReminder } from './backup.js';
 import {
   changeStats, monthlyChanges, periodsInWindow, periodNames, validatePeriod, periodChange, maintenance,
 } from './weight-stats.js';
 import { bmi } from './profile-calc.js';
-import { btSupported, getScale, watchScale, NO_WATCH_TEXT, rememberedInfo, forgetDevice } from './scale-bt-read.js';
+import { btSupported, rememberedInfo, forgetDevice } from './scale-bt-read.js';
+import { createWeigher, weighMsgHtml } from './scale-weigher.js';
 
 const RANGES = [['14', '2 tyg.'], ['90', '3 mies.'], ['365', 'Rok'], ['all', 'Całość']];
 const STATUS = {
@@ -578,7 +578,6 @@ export function renderWeight(view) {
   function render() {
     model = computeModel();
     view.innerHTML = `
-      ${backupReminderHtml()}
       ${entryHtml(model)}
       ${summaryHtml(model)}
       <section class="card">
@@ -610,7 +609,6 @@ export function renderWeight(view) {
   }
 
   function bind() {
-    bindBackupReminder(view, render);
     const $ = (sel) => view.querySelector(sel);
     $('#addPeriod').addEventListener('click', () => { periodFormOpen = !periodFormOpen; render(); });
     $('#periodForm')?.addEventListener('submit', (e) => {
@@ -637,9 +635,9 @@ export function renderWeight(view) {
       $('#kg').value = kg(Math.round((current + Number(b.dataset.step)) * 10) / 10);
     }));
 
-    $('#btWeigh')?.addEventListener('click', () => weighBt());
-    $('#btForget')?.addEventListener('click', () => { endBt(); forgetDevice(); btMsg = null; render(); });
-    $('#btStatus')?.addEventListener('click', (ev) => { if (ev.target.closest('#btUndo')) undoBt(); });
+    $('#btWeigh')?.addEventListener('click', () => weigher.start());
+    $('#btForget')?.addEventListener('click', () => { forgetDevice(); btMsg = null; render(); });
+    $('#btStatus')?.addEventListener('click', (ev) => { const u = ev.target.closest('[data-undo]'); if (u) weigher.undo(u.dataset.undo); });
     showBtStatus();
 
     $('#save').addEventListener('click', () => {
@@ -767,92 +765,24 @@ export function renderWeight(view) {
     });
   }
 
-  // Odczyt z wagi Bluetooth (AAA002 – Fitdays/Raven). Po otwarciu ekranu nasłuch rusza sam (zapamiętana waga),
-  // a wynik końcowy zapisuje się od razu – z przyciskiem „Cofnij”. Wynik daleki od trendu (np. waży się syn)
-  // tylko trafia do pola, do ręcznego zapisu.
-  let stopBt = null;
-  let btTimer = null;
-  let btMsg = null; // { text, undoId } – przeżywa przerysowanie ekranu
-  let lastSaved = null; // { kg, at } – waga powtarza wynik końcowy, nie zapisujemy go dwa razy
-  function endBt() {
-    stopBt?.();
-    stopBt = null;
-    clearTimeout(btTimer);
-  }
+  // Waga Bluetooth (scale-weigher.js): nasłuch bez dotykania, zapis wyniku z „Cofnij”; przy edycji pomiaru tylko do pola.
+  let btMsg = null; // komunikat przeżywa przerysowanie ekranu
   function showBtStatus() {
     const el = view.querySelector('#btStatus');
     if (!el) return;
     el.hidden = !btMsg?.text;
-    if (!btMsg?.text) return;
-    el.innerHTML = `${esc(btMsg.text)}${btMsg.undoId ? ' <button type="button" class="link" id="btUndo">Cofnij</button>' : ''}`;
+    el.innerHTML = weighMsgHtml(btMsg, esc);
   }
-  const btStatus = (text, undoId = null) => { btMsg = { text, undoId }; showBtStatus(); };
-  function undoBt() {
-    const id = btMsg?.undoId;
-    if (!id) return;
-    update((s) => { s.weightEntries = s.weightEntries.filter((x) => x.id !== id); });
-    btMsg = { text: 'Cofnięto zapis z wagi.' };
-    render();
-  }
-  function saveFromScale(value) {
-    const input = view.querySelector('#kg');
-    if (input) input.value = kg(value);
-    navigator.vibrate?.(80);
-    if (editingId) return btStatus(`✔ Odczytano ${kg(value)} kg – sprawdź i zapisz.`);
-    if (lastSaved && lastSaved.kg === value && Date.now() - lastSaved.at < 5 * 60_000) return;
-    const check = W.validateWeight(value, model.last?.trend);
-    if (check.error || check.warning) {
-      return btStatus(`Odczytano ${kg(value)} kg – daleko od trendu, nie zapisałem. Jeśli to Twój pomiar, naciśnij „Zapisz wagę”.`);
-    }
-    const now = W.toLocalISO(new Date());
-    const id = uid();
-    update((s) => s.weightEntries.push({
-      id, measured_at: now, weight_kg: value, body_fat_pct: null, note: '', source: 'bluetooth', created_at: now, updated_at: now,
-    }));
-    lastSaved = { kg: value, at: Date.now() };
-    btMsg = { text: `✔ Zapisano ${kg(value)} kg z wagi.`, undoId: id };
-    render();
-  }
-  async function weighBt({ auto = false } = {}) {
-    if (stopBt) { if (!auto) btStatus('Stań na wadze…'); return; } // już słuchamy
-    let device;
-    try {
-      device = await getScale({ allowPick: !auto });
-    } catch (e) {
-      if (e.name !== 'NotFoundError') btStatus(`Bluetooth: ${e.message}`);
-      return;
-    }
-    if (!device) return;
-    if (!auto && rememberedInfo() && !view.querySelector('#btForget')) render(); // pokaż „Waga: … · wybierz inną”
-    try {
-      stopBt = await watchScale(device, {
-        onReading: ({ kg: value, final }) => {
-          if (!final) {
-            const input = view.querySelector('#kg');
-            if (input) input.value = kg(value);
-            return btStatus(`⏳ ${kg(value)} kg…`);
-          }
-          endBt();
-          saveFromScale(value);
-        },
-      });
-      btStatus(auto ? '📶 Czekam na wagę – stań na niej.' : 'Stań na wadze…');
-      btTimer = setTimeout(() => {
-        endBt();
-        if (auto) { btMsg = null; showBtStatus(); } else btStatus('Nie dostałem wyniku z wagi. Spróbuj jeszcze raz.');
-      }, auto ? 5 * 60_000 : 90_000);
-    } catch (e) {
-      if (!auto) btStatus(e.name === 'NO_WATCH' ? NO_WATCH_TEXT : `Bluetooth: ${e.message}`);
-    }
-  }
-  // Rano: otwierasz aplikację (albo wraca z tła) na ekranie Waga – nasłuch rusza bez dotykania.
-  const autoBt = () => { if (btSupported() && rememberedInfo() && !editingId) weighBt({ auto: true }); };
-  const onVisible = () => { if (document.visibilityState === 'visible') autoBt(); else endBt(); };
-  document.addEventListener('visibilitychange', onVisible);
+  const weigher = createWeigher({
+    onStatus: (msg) => { btMsg = msg; showBtStatus(); },
+    onValue: (v) => { const input = view.querySelector('#kg'); if (input) input.value = kg(v); },
+    canSave: () => !editingId,
+    onChange: () => render(),
+  });
 
   const onResize = () => drawAll();
   window.addEventListener('resize', onResize);
   render();
-  autoBt();
-  return () => { endBt(); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('resize', onResize); };
+  if (!editingId) weigher.auto();
+  return () => { weigher.destroy(); window.removeEventListener('resize', onResize); };
 }

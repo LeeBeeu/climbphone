@@ -865,3 +865,12 @@ a.icon { text-decoration: none; display: inline-grid; place-items: center; }
 .subnav.wide { max-width: 1100px; }
 .subnav-seg .seg-link { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; font-size: 12px; min-width: 0; }
 .subnav-seg .seg-link span { font-size: 18px; line-height: 1.1; }
+
+/* Ekran „Dziś” */
+.today-line { margin: 4px 0 10px; }
+.today-big { font-size: 28px; font-weight: 700; }
+.today-list { margin: 4px 0 8px; }
+.today-plan { margin: 8px 0 4px; }
+.today-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.today-chips .chip, .chip-done { cursor: default; font-size: 13px; padding: 4px 10px; }
+.chip-done { color: var(--ok); border-color: var(--ok); }
