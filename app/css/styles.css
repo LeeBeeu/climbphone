@@ -852,3 +852,6 @@ a.icon { text-decoration: none; display: inline-grid; place-items: center; }
 .jl-row { display: flex; align-items: center; gap: 8px; }
 .jl-row .jl-line { flex: 1; }
 #tickAll { align-self: flex-start; margin-bottom: 6px; }
+.rem-banner { border-left: 4px solid var(--accent); }
+.rem-banner p { margin: 4px 0 8px; }
+.small-note { font-size: 13px; }

@@ -94,3 +94,29 @@ test('zestaw fizjo zaplanowany w treningu odhacza się po skończeniu', () => {
   assert.equal(sessions[2].items[0].done, false);
   assert.equal(tickPhysioItem(sessions, 'lydki', '2026-12-06'), null);
 });
+
+test('przypomnienie: baner od godziny przypomnienia, tylko dla osób, które dziś nie ćwiczyły', async () => {
+  const { remindersDue } = await import('../app/js/physio-calc.js');
+  const people = [{ id: 'a', name: 'Ja' }, { id: 'b', name: 'Syn' }];
+  const logs = [{ person: 'a', setId: 'lydki', date: '2026-12-07' }];
+  const rem = { lydki: { time: '20:00' } };
+  assert.deepEqual(remindersDue(rem, logs, people, '2026-12-07', '19:59'), []);
+  assert.deepEqual(remindersDue(rem, logs, people, '2026-12-07', '20:00').map((x) => x.missing.map((p) => p.name)), [['Syn']]);
+  assert.deepEqual(remindersDue(rem, [...logs, { person: 'b', setId: 'lydki', date: '2026-12-07' }], people, '2026-12-07', '21:00'), []);
+  assert.deepEqual(remindersDue({}, logs, people, '2026-12-07', '21:00'), []);
+});
+
+test('przypomnienie: plik kalendarza – codziennie o 20:00, z powiadomieniem i linkiem', async () => {
+  const { reminderIcs, googleCalendarUrl } = await import('../app/js/physio-calc.js');
+  const url = 'https://example.org/app/#/fizjo?zestaw=lydki&cw=1';
+  const ics = reminderIcs({ setId: 'lydki', title: '🦶 Łydki, ćwiczenia; Ja i Syn', time: '20:00', startDate: '2026-12-07', url, stamp: new Date('2026-12-07T10:00:00Z') });
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(ics, /\r\nDTSTART:20261207T200000\r\n/);
+  assert.match(ics, /\r\nRRULE:FREQ=DAILY\r\n/);
+  assert.match(ics, /\r\nTRIGGER:PT0M\r\n/);
+  assert.match(ics, /SUMMARY:🦶 Łydki\\, ćwiczenia\\; Ja i Syn/);
+  for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, line);
+  const g = new URL(googleCalendarUrl({ title: 'X', time: '23:50', startDate: '2026-12-07', url }));
+  assert.equal(g.searchParams.get('dates'), '20261207T235000/20261208T001000');
+  assert.equal(g.searchParams.get('recur'), 'RRULE:FREQ=DAILY');
+});

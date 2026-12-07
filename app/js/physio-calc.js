@@ -137,3 +137,64 @@ export function tickPhysioItem(sessions, setId, date) {
   target.items.find((it) => it.physio === setId && it.done === false).done = true;
   return target;
 }
+
+// ---------- Przypomnienia ----------
+// settings.physioReminders: { [setId]: { time: 'HH:MM' } } – baner w aplikacji od tej godziny do północy,
+// gdy któraś osoba nie zrobiła dziś zestawu. Powiadomienie daje wydarzenie w kalendarzu telefonu (plik .ics albo link).
+
+/** Zestawy z przypomnieniem, którego czas już minął, i osoby, które dziś ich nie zrobiły: [{ setId, time, missing: [osoba] }]. */
+export function remindersDue(reminders, logs, people, todayKey, nowHHMM) {
+  return Object.entries(reminders || {})
+    .filter(([, r]) => r?.time && nowHHMM >= r.time)
+    .map(([setId, r]) => ({ setId, time: r.time, missing: people.filter((p) => !findLog(logs, p.id, setId, todayKey)) }))
+    .filter((x) => x.missing.length);
+}
+
+const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+
+// Zawijanie linii .ics co 75 bajtów (UTF-8), kontynuacja od spacji.
+function fold(line) {
+  const enc = new TextEncoder();
+  const out = [];
+  let cur = '';
+  for (const ch of line) {
+    if (enc.encode(cur + ch).length > (out.length ? 74 : 75)) { out.push(cur); cur = ''; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+}
+
+/**
+ * Codzienne wydarzenie kalendarza (iCalendar) z powiadomieniem o czasie rozpoczęcia.
+ * Czas „pływający” (bez strefy) = czas lokalny telefonu.
+ */
+export function reminderIcs({ setId, title, time, startDate, url, minutes = 20, stamp = new Date() }) {
+  const dt = `${startDate.replaceAll('-', '')}T${time.replace(':', '')}00`;
+  const st = stamp.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ClimbPhone//Fizjo//PL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:climbphone-fizjo-${setId}@climbphone`,
+    `DTSTAMP:${st}`,
+    `DTSTART:${dt}`,
+    `DURATION:PT${minutes}M`,
+    'RRULE:FREQ=DAILY',
+    `SUMMARY:${icsText(title)}`,
+    `DESCRIPTION:${icsText(`Ćwicz ze mną: ${url}`)}`,
+    `URL:${url}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(title)}`, 'TRIGGER:PT0M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ];
+  return `${lines.map(fold).join('\r\n')}\r\n`;
+}
+
+/** Link „dodaj wydarzenie” do Kalendarza Google (codziennie, od startDate o time). */
+export function googleCalendarUrl({ title, time, startDate, url, minutes = 20 }) {
+  const start = `${startDate.replaceAll('-', '')}T${time.replace(':', '')}00`;
+  const endMin = Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) + minutes;
+  const endDate = endMin >= 24 * 60 ? addDays(startDate, 1) : startDate;
+  const end = `${endDate.replaceAll('-', '')}T${String(Math.floor(endMin / 60) % 24).padStart(2, '0')}${String(endMin % 60).padStart(2, '0')}00`;
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: title, dates: `${start}/${end}`, details: `Ćwicz ze mną: ${url}`, recur: 'RRULE:FREQ=DAILY' });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}

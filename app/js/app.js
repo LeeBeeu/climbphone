@@ -12,9 +12,11 @@ import { renderHelp } from './help.js';
 import { renderSession } from './session.js';
 import { renderMoonboard } from './moonboard.js';
 import { renderPhysio } from './physio.js';
+import { setById as physioSet } from './physio-data.js';
+import { peopleOf, remindersDue } from './physio-calc.js';
 import { getState } from './store.js';
 import { initSync } from './sync.js';
-import { pwa } from './ui.js';
+import { esc, today, pwa } from './ui.js';
 import { RESUME_MAX_MS } from './timer.js';
 import { HOME, tabAction } from './nav-calc.js';
 
@@ -51,9 +53,46 @@ function navigate() {
   document.getElementById('title').textContent = route.title;
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === (route.tab || key)));
   cleanup = route.render(view) || null;
+  showReminderBanner();
   window.scrollTo(0, 0);
   try { localStorage.setItem(UI_KEY, JSON.stringify({ route: key, at: Date.now() })); } catch { /* brak pamięci */ }
 }
+
+// Przypomnienie fizjo (np. łydki o 20:00): baner na ekranach startowych, gdy ktoś dziś jeszcze nie ćwiczył.
+// Powiadomienie poza aplikacją daje wydarzenie w kalendarzu telefonu (physio.js).
+const REM_HIDDEN_KEY = 'climbphone.reminderHidden';
+const BANNER_ROUTES = ['waga', 'dziennik', 'timer', 'fizjo'];
+function showReminderBanner() {
+  document.getElementById('remBanner')?.remove();
+  const name = routeName() || HOME;
+  if (!BANNER_ROUTES.includes(name) || location.hash.includes('?')) return;
+  const st = getState();
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  let hidden = null;
+  try { hidden = localStorage.getItem(REM_HIDDEN_KEY); } catch { /* brak pamięci */ }
+  if (hidden === today()) return;
+  const due = remindersDue(st.settings.physioReminders, st.physioLogs, peopleOf(st.settings), today(), hhmm)
+    .filter((d) => physioSet(d.setId));
+  if (!due.length) return;
+  const el = document.createElement('section');
+  el.id = 'remBanner';
+  el.className = 'card rem-banner';
+  el.innerHTML = `<div class="card-head"><strong>⏰ Ćwiczenia na dziś</strong>
+      <button type="button" class="icon" aria-label="Ukryj do jutra">✕</button></div>
+    ${due.map((d) => {
+      const set = physioSet(d.setId);
+      return `<p>${set.icon} <b>${esc(set.short)}</b> – jeszcze nie: ${d.missing.map((p) => esc(p.name)).join(', ')}</p>
+        <div class="row">${d.missing.map((p) => `<a class="btn small primary" href="#/fizjo?zestaw=${set.id}&cw=1&kto=${encodeURIComponent(p.id)}">▶ ${esc(p.name)}</a>`).join('')}</div>`;
+    }).join('')}`;
+  el.querySelector('button').addEventListener('click', () => {
+    try { localStorage.setItem(REM_HIDDEN_KEY, today()); } catch { /* brak pamięci */ }
+    el.remove();
+  });
+  view.prepend(el);
+}
+// Aplikacja otwarta z tła po 20:00 – baner pojawia się bez przerysowania ekranu.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') showReminderBanner(); });
 
 // NF-05: po ponownym otwarciu wracamy do ostatniego ekranu, jeśli od wyjścia minęło mniej niż 30 min,
 // a do timera – gdy jest przerwany trening do wznowienia. Inaczej start na ekranie Waga (poranne ważenie).
@@ -185,3 +224,4 @@ if ('serviceWorker' in navigator) {
 }
 // Prośba, by przeglądarka nie czyściła danych przy braku miejsca.
 navigator.storage?.persist?.();
+

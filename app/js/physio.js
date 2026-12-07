@@ -7,7 +7,7 @@ import { EXERCISES, SETS, TAGS, setById } from './physio-data.js';
 import { FIGS, figureSvg } from './physio-figs.js';
 import {
   peopleOf, doseText, buildSteps, estimateMinutes, stepCaption, repsText, weekGrid, weekCount, streak,
-  toggleDay, markDone, findLog, tickPhysioItem,
+  toggleDay, markDone, findLog, tickPhysioItem, reminderIcs, googleCalendarUrl,
 } from './physio-calc.js';
 
 const PERSON_KEY = 'climbphone.physioPerson';
@@ -114,6 +114,7 @@ export function renderPhysio(view) {
     clearInterval(interval);
     const q = params();
     const set = setById(q.get('zestaw'));
+    if (q.get('kto') && people().some((p) => p.id === q.get('kto')) && !loadRun()) setPerson(q.get('kto'));
     if (set && q.get('cw')) return renderRun(set);
     unlock();
     if (set) return renderSet(set);
@@ -180,6 +181,8 @@ export function renderPhysio(view) {
         <p class="muted">Dotknij dnia, żeby go odhaczyć albo cofnąć. Ostatni wiersz to bieżący tydzień.</p>
       </section>
 
+      ${reminderCardHtml(set)}
+
       ${set.exercises.map((id, i) => {
         const ex = EXERCISES[id];
         return `<section class="card ex-card">
@@ -196,6 +199,7 @@ export function renderPhysio(view) {
         <p>Gdy:</p><ul class="ex-steps">${set.doctor.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>` : ''}`;
 
     bindPersonChips(view, render);
+    bindReminder(set);
     view.querySelector('#today').addEventListener('click', () => {
       update((s) => { s.physioLogs = toggleDay(s.physioLogs, { person: person.id, setId: set.id, date: t }, uid); });
       render();
@@ -204,6 +208,63 @@ export function renderPhysio(view) {
       update((s) => { s.physioLogs = toggleDay(s.physioLogs, { person: person.id, setId: set.id, date: b.dataset.day }, uid); });
       render();
     }));
+  }
+
+  // ----- Przypomnienie -----
+  function reminderInfo(set) {
+    const names = people().map((p) => p.name).join(' i ');
+    const base = `${location.origin}${location.pathname}`;
+    return { title: `${set.icon} ${set.short} – ćwiczenia (${names})`, url: `${base}#/fizjo?zestaw=${set.id}&cw=1` };
+  }
+
+  function reminderCardHtml(set) {
+    const r = getState().settings.physioReminders?.[set.id];
+    if (!r) {
+      return `<section class="card"><h3>⏰ Przypomnienie</h3>
+        <p class="muted">Codzienne przypomnienie w kalendarzu telefonu, a wieczorem baner w aplikacji, jeśli ktoś jeszcze nie ćwiczył.</p>
+        <div class="add-row"><input type="time" id="remTime" value="20:00" aria-label="Godzina"><button type="button" class="btn primary" id="remOn">Włącz</button></div>
+      </section>`;
+    }
+    return `<section class="card"><div class="card-head"><h3>⏰ Przypomnienie – codziennie ${esc(r.time)}</h3>
+        <button type="button" class="icon" id="remOff" aria-label="Wyłącz przypomnienie">✕</button></div>
+      <p class="muted">Od ${esc(r.time)} w aplikacji pojawi się baner, jeśli ktoś dziś nie ćwiczył. Powiadomienie na telefonie da kalendarz – dodaj wydarzenie jednym z przycisków (wystarczy raz):</p>
+      <div class="row"><button type="button" class="btn" id="remIcs">📅 Kalendarz telefonu</button>
+        <a class="btn" id="remGoogle" href="${esc(googleCalendarUrl({ ...reminderInfo(set), time: r.time, startDate: today() }))}" target="_blank" rel="noopener">Kalendarz Google</a></div>
+      <p class="muted small-note">Wydarzenie ma link „Ćwicz ze mną”. W dni, gdy ćwiczenia są już zrobione, powiadomienie z kalendarza po prostu zignoruj.</p>
+    </section>`;
+  }
+
+  function bindReminder(set) {
+    view.querySelector('#remOn')?.addEventListener('click', () => {
+      const time = view.querySelector('#remTime').value || '20:00';
+      update((s) => { s.settings.physioReminders = { ...(s.settings.physioReminders || {}), [set.id]: { time } }; });
+      toast(`Przypomnienie o ${time} – dodaj je jeszcze do kalendarza`);
+      render();
+    });
+    view.querySelector('#remOff')?.addEventListener('click', () => {
+      if (!confirm('Wyłączyć baner przypomnienia? Wydarzenie w kalendarzu usuń w kalendarzu telefonu.')) return;
+      update((s) => {
+        const rest = { ...(s.settings.physioReminders || {}) };
+        delete rest[set.id];
+        s.settings.physioReminders = rest;
+      });
+      render();
+    });
+    view.querySelector('#remIcs')?.addEventListener('click', () => {
+      const r = getState().settings.physioReminders?.[set.id];
+      if (!r) return;
+      const ics = reminderIcs({ setId: set.id, ...reminderInfo(set), time: r.time, startDate: today() });
+      const name = `przypomnienie-${set.id}.ics`;
+      const file = new File([ics], name, { type: 'text/calendar' });
+      // Pobranie pliku .ics – po otwarciu telefon proponuje dodanie wydarzenia do kalendarza.
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = name;
+      document.body.append(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      toast('Pobrano plik – otwórz go, żeby dodać do kalendarza');
+    });
   }
 
   // ----- Ćwicz ze mną -----
