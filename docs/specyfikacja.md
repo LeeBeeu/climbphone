@@ -45,7 +45,7 @@ Aplikacja ma być osobistym narzędziem wspinacza. Łączy notowanie masy ciała
 
 | Ekran | Co robi | Odpowiednik w etapach |
 | --- | --- | --- |
-| Dziś | Start aplikacji: ważenie (waga Bluetooth bez dotykania), dzisiejsze treningi i plan tygodnia, zestawy Fizjo z przypomnieniem, kopia zapasowa | Przebudowa nawigacji (v41) |
+| Dziś | Start aplikacji: ważenie (waga Bluetooth bez dotykania), dzisiejsze treningi i plan tygodnia, zestawy Fizjo z przypomnieniem (kopia zapasowa tylko w Ustawieniach) | Przebudowa nawigacji (v41) |
 | Waga (Postępy) | Szybki wpis, trend, tempo, cel i prognoza, wykres, lista pomiarów, import i eksport CSV | Etap 1 (MVP gotowe, odebrane na telefonie 17.11.2026) |
 | Timer | Protokoły zwisów (repeaters, max hangs, wytrzymałość, rozgrzewka) i własne; fazy przygotowanie, zwis, odpoczynek, przerwa między seriami; dźwięk, wibracja, blokada wygaszania ekranu; obciążenie w kg albo % masy ciała (z trendu wagi); zapis do dziennika z obciążeniem | Etap 2: timer ✅ (dźwięki planowane z wyprzedzeniem, wznowienie, „Dopasuj”, listwa w mm); tryb prób na ścianie ✅ |
 | Dziennik | Sesje treningowe: data, rodzaj, czas, RPE, notatki; podsumowanie tygodnia i miesiąca | Etap 2: kalendarz ✅ (lista albo kalendarz miesiąca i tygodnia, status planu tygodnia), szkic wpisu przywracany |

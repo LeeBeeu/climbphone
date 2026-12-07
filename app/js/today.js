@@ -1,4 +1,4 @@
-// Ekran „Dziś” (start aplikacji): ważenie, dzisiejszy trening i plan tygodnia, Fizjo, kopia zapasowa.
+// Ekran „Dziś” (start aplikacji): ważenie, dzisiejszy trening i plan tygodnia, Fizjo. Kopia zapasowa – w Ustawieniach.
 // Zbiera w jednym miejscu to, co robi się codziennie; szczegóły są w zakładkach (Postępy → Waga, Trening, Dziennik).
 import { getState } from './store.js';
 import { esc, today } from './ui.js';
@@ -11,7 +11,6 @@ import { weekKeyOf } from './plan-calc.js';
 import { weekPlanStatus } from './today-calc.js';
 import { setById as physioSet } from './physio-data.js';
 import { peopleOf, findLog } from './physio-calc.js';
-import { backupReminderHtml, bindBackupReminder } from './backup.js';
 
 const kg = (v) => v.toFixed(1).replace('.', ',');
 
@@ -94,14 +93,12 @@ export function renderToday(view) {
     const st = getState();
     const n = st.weightEntries.length;
     view.innerHTML = `
-      ${backupReminderHtml()}
       ${weightCardHtml(st, msg)}
       ${st.nextSession ? sessionCardHtml() : ''}
       ${trainingCardHtml(st)}
       ${physioCardHtml(st)}
       ${!n && btSupported() && !rememberedInfo() ? `<p class="muted small-note">Masz wagę Fitdays/Raven? „📶 Odczytaj z wagi” połączy ją raz – potem ważenie
         zapisuje się samo, wystarczy stanąć na wadze.</p>` : ''}`;
-    bindBackupReminder(view, render);
     view.querySelector('#btWeigh')?.addEventListener('click', () => weigher.start());
     view.querySelector('#btStatus')?.addEventListener('click', (ev) => {
       const u = ev.target.closest('[data-undo]');

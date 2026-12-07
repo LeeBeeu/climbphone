@@ -8,7 +8,7 @@ const SECTIONS = [
         <li><strong>Zainstaluj aplikację</strong> na ekranie głównym telefonu (⚙️ Ustawienia → Instalacja). Działa wtedy offline, także na skałach bez zasięgu.</li>
         <li><strong>Uzupełnij profil</strong> w ⚙️ Ustawieniach: wzrost i domyślne skale wycen (drogi, bouldery).</li>
         <li><strong>Wczytaj historię</strong>: ważenia z Libry (📈 Postępy → Waga → ⬆️ Import CSV) i przejścia z 8a.nu (⚙️ Ustawienia → Import z 8a.nu).</li>
-        <li><strong>Ustaw przypomnienie o kopii zapasowej</strong> (⚙️ Ustawienia → Kopia zapasowa). Dane są tylko w telefonie. Po wyczyszczeniu przeglądarki zostaje tylko kopia.</li>
+        <li><strong>Zabezpiecz dane</strong>: włącz synchronizację albo co jakiś czas zrób kopię (⚙️ Ustawienia → Kopia zapasowa). Bez tego po wyczyszczeniu przeglądarki dane znikną.</li>
         <li><strong>Masz wagę Fitdays/Raven?</strong> Na ekranie 🏠 Dziś dotknij „📶 Odczytaj z wagi” i wybierz ją raz. Potem rano wystarczy stanąć na wadze – wynik zapisze się sam (w Chrome trzeba włączyć „Experimental Web Platform features” w chrome://flags).</li>
         <li><strong>Przejrzyj 📚 Bibliotekę</strong> (📋 Plany → Biblioteka) i zapisz kilka ćwiczeń, które chcesz robić regularnie.</li>
       </ol>`,
@@ -120,7 +120,7 @@ const SECTIONS = [
     id: 'where', icon: '🧭', title: 'Gdzie co jest',
     body: `
       <table class="tbl help-map"><tbody>
-        <tr><td>🏠 Dziś</td><td>start: ważenie (też z wagi Bluetooth), dzisiejszy trening i plan tygodnia, Fizjo, kopia zapasowa</td></tr>
+        <tr><td>🏠 Dziś</td><td>start: ważenie (też z wagi Bluetooth), dzisiejszy trening i plan tygodnia, Fizjo</td></tr>
         <tr><td>🧗 Trening</td><td>robienie treningu: 📋 najbliższy trening (checklista) · ⏱ Zwisy (timer chwytotablicy) · 🔁 Próby na ścianie · 🌙 MoonBoard · 🩺 Fizjo</td></tr>
         <tr><td>📓 Dziennik</td><td>zapis tego, co zrobiłeś: Treningi (lista, kalendarz) · Przejścia (logbook dróg i boulderów, projekty)</td></tr>
         <tr><td>📈 Postępy</td><td>⚖️ Waga (trend, wykres, cel, okresy, import z Libry) · Testy siły · Analityka · 🏆 Rekordy wycen</td></tr>
