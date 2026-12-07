@@ -95,12 +95,12 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
   i tracker w `physio-calc.js`. Kolekcja `physioLogs` (dzień zrobiony: osoba + zestaw + data), osoby
   w `settings.physioPeople`, wybrana osoba w `climbphone.physioPerson`, przerwane prowadzenie w
   `climbphone.physioRun`. W repo bez danych zdrowotnych i imion (repo publiczne).
-- Wersja v30 (4.12.2026): „Sesja MoonBoard” (`#/moonboard`, przycisk 🌙 w Przejściach; `moonboard.js`,
+- Wersja v30 (4.12.2026, potwierdzona na telefonie): „Sesja MoonBoard” (`#/moonboard`, przycisk 🌙 w Przejściach; `moonboard.js`,
   `moonboard-calc.js`). Aplikacja MoonBoard nie ma eksportu ani API – wpis ręczny po sesji: problemy (nazwa,
   wycena, Flash/Przejście/Projekt = FL/RP/GO, próby) → Przejścia (rejon „MoonBoard”, sektor „2016 40°”,
   powtórzenie wykrywane po nazwie) + jeden trening „Bouldering” w Dzienniku. Szkic w `climbphone.moonboard`,
   ostatnie ustawienie w `settings.mbSetup`/`mbAngle`.
-- Wersja v29 (3.12.2026): przycisk Wstecz na Androidzie – historia płytka (`nav-calc.js`, `history.state.d`):
+- Wersja v29 (3.12.2026, potwierdzona na telefonie): przycisk Wstecz na Androidzie – historia płytka (`nav-calc.js`, `history.state.d`):
   na dole zawsze Waga, zakładki dolnego paska podmieniają ekran, podstrony (Biblioteka, Ustawienia…) dokładają
   krok. Z zakładki: Wstecz → Waga → wyjście z aplikacji. Aplikacja nie może sama się zamknąć (`window.close()`).
 - Wersja v28 (3.12.2026, potwierdzona na telefonie): kalendarz w dzienniku pokazuje stan treningu
