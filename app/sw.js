@@ -1,7 +1,7 @@
 // Service worker: aplikacja działa offline. Strategia "najpierw sieć",
 // więc po zmianie kodu wystarczy odświeżyć stronę, a cache to tylko zapas.
 // Przy każdej publikacji podbij VERSION – telefon pobierze nowe pliki i pokaże pasek „Jest nowa wersja”.
-const VERSION = 'v40';
+const VERSION = 'v41';
 const CACHE = `climbphone-${VERSION}`;
 const ASSETS = [
   './',
@@ -19,6 +19,10 @@ const ASSETS = [
   'js/scale-bt.js',
   'js/scale-bt-calc.js',
   'js/scale-bt-read.js',
+  'js/scale-weigher.js',
+  'js/today.js',
+  'js/today-calc.js',
+  'js/records.js',
   'js/store.js',
   'js/ui.js',
   'js/grades.js',
