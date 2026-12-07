@@ -76,7 +76,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v36 (7.12.2026): przycisk „📶 Odczytaj z wagi” na ekranie Waga (`scale-bt-read.js`). Waga użytkownika to
+- Wersja v36 (7.12.2026, potwierdzona na telefonie): przycisk „📶 Odczytaj z wagi” na ekranie Waga (`scale-bt-read.js`). Waga użytkownika to
   „AAA002” (Fitdays/iComon): nie przyjmuje połączeń GATT, masę rozgłasza w danych producenta reklamy BLE –
   `decodeAaa` w `scale-bt-calc.js` (bajty 6–11 XOR starszy bajt ID firmy, suma kontrolna, bit końcowego wyniku,
   gramy 18 bitów; opis wg openScale AAAxHandler, kod własny). Wymaga `watchAdvertisements` = w Chrome na Androidzie
