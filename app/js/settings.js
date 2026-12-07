@@ -93,6 +93,7 @@ export function renderSettings(view) {
         <p class="muted">Domyślnie trend liczony jak w Librze (τ = 7 dni) – zgadza się z trendem z jej eksportu.
           τ dotyczy metody Libry, α metody Hacker's Diet. Większe τ albo mniejsze α – gładszy, wolniej reagujący trend.
           „Wartość dnia” to punkt na wykresie (i podstawa trendu w metodzie Hacker's Diet).</p>
+        <a class="btn" href="#/wagabt">📶 Waga Bluetooth – test</a>
       </section>
 
       <section class="card" id="syncCard">${syncCardHtml()}</section>

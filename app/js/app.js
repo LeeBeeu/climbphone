@@ -12,6 +12,7 @@ import { renderHelp } from './help.js';
 import { renderSession } from './session.js';
 import { renderMoonboard } from './moonboard.js';
 import { renderPhysio } from './physio.js';
+import { renderScaleBt } from './scale-bt.js';
 import { setById as physioSet } from './physio-data.js';
 import { peopleOf, remindersDue } from './physio-calc.js';
 import { getState } from './store.js';
@@ -33,6 +34,7 @@ const routes = {
   proby: { title: 'Próby na ścianie', render: renderAttempts, tab: 'timer' },
   moonboard: { title: 'Sesja MoonBoard', render: renderMoonboard, tab: 'przejscia' },
   fizjo: { title: 'Fizjo', render: renderPhysio, tab: 'timer' },
+  wagabt: { title: 'Waga Bluetooth', render: renderScaleBt, tab: 'waga' },
   ustawienia: { title: 'Ustawienia', render: renderSettings },
   pomoc: { title: 'Pomoc', render: renderHelp, tab: 'pomoc' },
 };

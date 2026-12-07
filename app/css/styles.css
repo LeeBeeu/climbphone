@@ -855,3 +855,7 @@ a.icon { text-decoration: none; display: inline-grid; place-items: center; }
 .rem-banner { border-left: 4px solid var(--accent); }
 .rem-banner p { margin: 4px 0 8px; }
 .small-note { font-size: 13px; }
+
+/* Waga Bluetooth – dziennik pakietów */
+.bt-log { font-size: 0.72rem; line-height: 1.35; white-space: pre-wrap; word-break: break-all; max-height: 50vh; overflow-y: auto;
+  background: var(--surface2); padding: 0.5rem; border-radius: 8px; margin: 0; }
