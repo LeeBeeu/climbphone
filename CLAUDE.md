@@ -76,6 +76,14 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v40 (7.12.2026): przebudowa nawigacji, etap 1 z 3. Dolny pasek: Dziś · Trening · Dziennik · Postępy · Plany
+  (`tab` w `routes`, app.js). Pasek sekcji nad ekranem (`#subnav`, mapa `SECTIONS`): Trening = trening (najbliższy) |
+  timer | proby | moonboard | fizjo; Dziennik = dziennik | przejscia; Postępy = testy | analityka; Plany = plany |
+  biblioteka. Sekcja podmienia wpis historii; zakładka pamięta ostatnią sekcję (`lastSection`), drugie dotknięcie →
+  pierwsza sekcja. `HOME = 'dzis'` (nav-calc), `ALIASES = { waga: 'dzis' }` dla starych adresów.
+  Plan dalszy: etap 2 – własny ekran „Dziś” (ważenie z wagi BT, dzisiejszy trening, Fizjo, kopia), Waga z wykresem
+  do Postępów (+ rekordy wycen z profilu); etap 3 – Dziennik Treningi | Przejścia dopracowany, potem Pomoc,
+  README i specyfikacja pod nowy układ. Nowe funkcje = nowa sekcja w istniejącej zakładce, nie nowa zakładka.
 - Wersja v39 (7.12.2026): ekran testowy wagi pokazuje surowe liczby z ramki impedancji (typ 0xA6; `decodeAaa` zwraca
   `raw`/`low`/`bytes`). W toku: % tłuszczu – użytkownik zbiera 2–3 pomiary boso (dziennik testu + wyniki Fitdays,
   płeć/wiek/wzrost), potem rozpoznanie pola impedancji i własny wzór BIA dopasowany do Fitdays (dane tylko w telefonie).
