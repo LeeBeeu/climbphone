@@ -30,8 +30,16 @@ app/                  ← cała aplikacja (to wgrywasz na hosting)
   manifest.webmanifest  ← nazwa, ikony, tryb pełnoekranowy
   sw.js                 ← service worker (praca offline)
   css/styles.css
-  js/app.js             ← nawigacja między zakładkami
-  js/weight.js          ← ekran Waga (wpis, trend, cel, wykres, lista, CSV)
+  js/app.js             ← nawigacja: 5 zakładek (Dziś, Trening, Dziennik, Postępy, Plany) i pasek sekcji (mapa SECTIONS)
+  js/nav-calc.js        ← przycisk Wstecz: płytka historia (na dole Dziś)
+  js/today.js           ← ekran Dziś: waga, dzisiejszy trening i plan tygodnia, Fizjo (obliczenia: today-calc.js)
+  js/weight.js          ← Postępy → Waga (wpis, trend, cel, wykres, lista, CSV)
+  js/records.js         ← Postępy → Rekordy wycen
+  js/scale-bt*.js       ← waga Bluetooth AAA002 (Fitdays/Raven): odczyt (-read), dekoder (-calc), ekran testu
+  js/scale-weigher.js   ← ważenie z wagi BT z zapisem i „Cofnij” (Dziś i Waga)
+  js/physio*.js         ← Trening → Fizjo: zestawy, animowane rysunki, „Ćwicz ze mną”, przypomnienia
+  js/moonboard*.js      ← Trening → MoonBoard: wpis sesji
+  js/journal-calc.js    ← przejścia przy treningach w dzienniku
   js/weight-calc.js     ← obliczenia wagi: trend, tempo, prognoza, zastój
   js/weight-csv.js      ← import CSV z Libry i eksport CSV
   js/load-calc.js       ← obciążenie chwytotablicy w kg i % masy ciała

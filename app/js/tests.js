@@ -183,7 +183,7 @@ export function renderTests(view) {
     if (!f || def.kind !== 'load') { if (out) out.textContent = ''; return; }
     const bw = bodyWeight(f.date.value || today());
     const v = num(f.value.value);
-    if (!bw) { out.textContent = 'Brak masy ciała z tego dnia – wynik zapisze się bez % MC. Dodaj pomiar w zakładce Waga.'; return; }
+    if (!bw) { out.textContent = 'Brak masy ciała z tego dnia – wynik zapisze się bez % MC. Dodaj pomiar (Dziś albo Postępy → Waga).'; return; }
     if (!Number.isFinite(v)) { out.textContent = ''; return; }
     const l = loadFromAdded(bw, v);
     out.textContent = `${fmtAdded(v)} → ${kgText(l.total_kg)} kg = ${l.pct_bw}% masy ciała (masa ${kgText(bw)} kg, trend z dnia testu)`;

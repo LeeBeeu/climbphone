@@ -182,7 +182,7 @@ export function renderAnalytics(view) {
           const s = suggestion(c, plansPct(st, c.week));
           return `<li>T${weekNumber(c.week)}: ciężkość ${c.load} · samopoczucie ${c.wellbeing} · motywacja ${c.motivation}
             <span class="badge ${ACTIONS[s.action].css}">${ACTIONS[s.action].label}</span></li>`;
-        }).join('')}</ul>` : '<p class="muted">Brak check-inów. Zrób pierwszy w zakładce Plany na koniec tygodnia.</p>'}
+        }).join('')}</ul>` : '<p class="muted">Brak check-inów. Zrób pierwszy na koniec tygodnia w zakładce Plany.</p>'}
       </section>`;
 
     view.querySelectorAll('#period button').forEach((b) => b.addEventListener('click', () => { periodId = b.dataset.p; render(); }));

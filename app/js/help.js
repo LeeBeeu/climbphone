@@ -7,15 +7,17 @@ const SECTIONS = [
       <ol class="help-steps">
         <li><strong>Zainstaluj aplikację</strong> na ekranie głównym telefonu (⚙️ Ustawienia → Instalacja). Działa wtedy offline, także na skałach bez zasięgu.</li>
         <li><strong>Uzupełnij profil</strong> w ⚙️ Ustawieniach: wzrost i domyślne skale wycen (drogi, bouldery).</li>
-        <li><strong>Wczytaj historię</strong>: ważenia z Libry (Waga → ⬆️ Import CSV) i przejścia z 8a.nu (⚙️ Ustawienia → Import z 8a.nu).</li>
+        <li><strong>Wczytaj historię</strong>: ważenia z Libry (📈 Postępy → Waga → ⬆️ Import CSV) i przejścia z 8a.nu (⚙️ Ustawienia → Import z 8a.nu).</li>
         <li><strong>Ustaw przypomnienie o kopii zapasowej</strong> (⚙️ Ustawienia → Kopia zapasowa). Dane są tylko w telefonie. Po wyczyszczeniu przeglądarki zostaje tylko kopia.</li>
-        <li><strong>Przejrzyj 📚 Bibliotekę</strong> (Plany → Biblioteka) i zapisz kilka ćwiczeń, które chcesz robić regularnie.</li>
+        <li><strong>Masz wagę Fitdays/Raven?</strong> Na ekranie 🏠 Dziś dotknij „📶 Odczytaj z wagi” i wybierz ją raz. Potem rano wystarczy stanąć na wadze – wynik zapisze się sam (w Chrome trzeba włączyć „Experimental Web Platform features” w chrome://flags).</li>
+        <li><strong>Przejrzyj 📚 Bibliotekę</strong> (📋 Plany → Biblioteka) i zapisz kilka ćwiczeń, które chcesz robić regularnie.</li>
       </ol>`,
   },
   {
     id: 'day', icon: '☀️', title: 'Codziennie rano',
     body: `
-      <p><strong>Zważ się</strong> zaraz po wstaniu, po toalecie, przed jedzeniem i piciem. Wpisz wynik na ekranie <a href="#/waga">⚖️ Waga</a>.</p>
+      <p>Aplikacja otwiera się na ekranie <a href="#/dzis">🏠 Dziś</a>: waga, dzisiejszy trening i plan tygodnia, Fizjo.</p>
+      <p><strong>Zważ się</strong> zaraz po wstaniu, po toalecie, przed jedzeniem i piciem. Z wagą Bluetooth wystarczy stanąć na niej przy otwartym ekranie Dziś; bez niej wpisz wynik w <a href="#/waga">📈 Postępy → Waga</a>.</p>
       <p>Pojedynczy pomiar skacze o 1–2 kg (woda, sól, jedzenie). Patrz na <strong>trend</strong> – to on liczy się do obciążeń na chwytotablicy i do siły względnej.</p>
       <p class="muted">Nie musisz ważyć się codziennie. 3–4 razy w tygodniu wystarczy, by trend był wiarygodny.</p>`,
   },
@@ -24,10 +26,10 @@ const SECTIONS = [
     body: `
       <h3>W aplikacji (2 minuty)</h3>
       <ul>
-        <li><strong>Zaplanuj <a href="#/trening">najbliższy trening</a></strong> (📋 Plany → Najbliższy trening): wybierz dzień i miejsce, dodaj dzień z planu tygodnia, gotowy trening, kilka ćwiczeń naraz z Biblioteki (📚 Wybierz ćwiczenia) albo własne pozycje. Możesz to zrobić rano albo godzinę wcześniej – w trybie planowania tylko układasz listę (✏️ zmienia dawkę i kolejność) i pakujesz się według listy „Co zabrać”.</li>
-        <li>Na chwytotablicy: w <a href="#/timer">⏱️ Timerze</a> wybierz protokół i ustaw obciążenie. Aplikacja podpowie ciężar z poprzedniej sesji i progresję (w górę / bez zmian / w dół).</li>
+        <li><strong>Zaplanuj <a href="#/trening">najbliższy trening</a></strong> (🧗 Trening → 📋 Trening): wybierz dzień i miejsce, dodaj dzień z planu tygodnia, gotowy trening, kilka ćwiczeń naraz z Biblioteki (📚 Wybierz ćwiczenia) albo własne pozycje. Możesz to zrobić rano albo godzinę wcześniej – w trybie planowania tylko układasz listę (✏️ zmienia dawkę i kolejność) i pakujesz się według listy „Co zabrać”.</li>
+        <li>Na chwytotablicy: w <a href="#/timer">🧗 Trening → ⏱ Zwisy</a> wybierz protokół i ustaw obciążenie. Aplikacja podpowie ciężar z poprzedniej sesji i progresję (w górę / bez zmian / w dół). Z wagą Bluetooth „📶 Zważ się z obciążeniem” wpisze dokładne dociążenie.</li>
         <li>Wpisz szerokość listwy (mm). Wyniki z różnych listew nie są porównywalne.</li>
-        <li>Na ścianie: przygotuj tryb <a href="#/proby">🧗 Próby na ścianie</a>, żeby liczyć próby i odpoczynki.</li>
+        <li>Na ścianie: przygotuj tryb <a href="#/proby">🔁 Próby</a> (zakładka Trening), żeby liczyć próby i odpoczynki.</li>
       </ul>
       <h3>Telefon</h3>
       <ul>
@@ -51,6 +53,7 @@ const SECTIONS = [
         <li>Musisz przerwać? Wyjdź spokojnie. Po powrocie (do 3 h) zobaczysz <strong>▶ Wznów</strong>.</li>
         <li>Zmieniłeś coś w trakcie (mniej serii, inny ciężar)? Użyj <strong>Dopasuj</strong> w podsumowaniu, żeby zapis zgadzał się z tym, co zrobiłeś.</li>
         <li><strong>Próby na ścianie</strong>: Start próby / koniec – aplikacja liczy czas prób i odpoczynków. Na końcu ⏹ Zakończ sesję.</li>
+        <li>Na MoonBoardzie zapisz sesję w <a href="#/moonboard">🌙 MoonBoard</a> (zakładka Trening) – problemy trafią do Przejść, a trening do Dziennika.</li>
         <li>Ćwiczenia z ciężarami i własną masą (podciąganie, core) wpisuj w <a href="#/dziennik">📓 Dzienniku</a> – podpowie serie z poprzedniego razu.</li>
       </ul>`,
   },
@@ -61,8 +64,10 @@ const SECTIONS = [
         <li>Na liście treningu dotknij <strong>✓ Zakończ i zapisz w dzienniku</strong>: wpis wypełni się sam (data, czas od „Zaczynam”, zrobione i pominięte pozycje). Pozycje z planu tygodnia odhaczają się automatycznie.</li>
         <li><strong>Uzupełnij w dzienniku</strong>: czas trwania i RPE (jak ciężko było, 1–10). Z tego liczy się obciążenie treningowe.</li>
         <li>Dodaj krótką notatkę: samopoczucie, palce, co poszło dobrze.</li>
-        <li>Przeszedłeś drogę lub boulder? Dodaj w <a href="#/przejscia">🧗 Przejściach</a> (styl: OS, flash, RP). Nieudane podejścia zapisuj ze stylem „Próba (go)” – tak powstaje lista otwartych projektów.</li>
+        <li>Przeszedłeś drogę lub boulder? Dodaj w <a href="#/przejscia">📓 Dziennik → Przejścia</a> (styl: OS, flash, RP). Nieudane podejścia zapisuj ze stylem „Próba (go)” – tak powstaje lista otwartych projektów.</li>
       </ul>
+      <p>Po treningu warto zrobić <a href="#/fizjo">🩺 Fizjo</a> (zakładka Trening) – w Dzienniku po zapisaniu treningu pojawi się karta „Fizjo po treningu”.</p>
+      <p class="muted">Przejścia z tego samego dnia widać przy treningu w Dzienniku.</p>
       <p class="muted">Niedokończony wpis w dzienniku zostaje zapamiętany przez dobę – możesz wrócić do niego później.</p>`,
   },
   {
@@ -96,8 +101,8 @@ const SECTIONS = [
     id: 'week', icon: '✅', title: 'Co tydzień',
     body: `
       <ul>
-        <li><strong>Check-in</strong> (w Planach, najlepiej w niedzielę albo poniedziałek): samopoczucie, motywacja, zmęczenie, kontuzje. Aplikacja doradzi, czy zwiększyć, utrzymać, czy zmniejszyć obciążenie.</li>
-        <li>Zajrzyj do <a href="#/analityka">📊 Analityki</a>: obciążenie treningowe, regularność i forma.</li>
+        <li><strong>Check-in</strong> (w 📋 Planach, najlepiej w niedzielę albo poniedziałek): samopoczucie, motywacja, zmęczenie, kontuzje. Aplikacja doradzi, czy zwiększyć, utrzymać, czy zmniejszyć obciążenie.</li>
+        <li>Zajrzyj do <a href="#/analityka">📈 Postępy → Analityka</a>: obciążenie treningowe, regularność i forma.</li>
         <li><strong>ACWR</strong> (stosunek ostatniego tygodnia do średniej z 4) powyżej ok. 1,3 oznacza zbyt szybki wzrost – czas zwolnić.</li>
       </ul>`,
   },
@@ -105,8 +110,8 @@ const SECTIONS = [
     id: 'cycle', icon: '📈', title: 'Co 4–8 tygodni',
     body: `
       <ul>
-        <li><strong>Testy siły</strong> (<a href="#/testy">📈 Testy</a>): maksymalny zwis, podciąganie itp. Rób je wypoczęty, zawsze tak samo (ta sama listwa, rozgrzewka, pora dnia).</li>
-        <li>Na wykresach widać okresy (np. „redukcja”, „wyjazd”), żeby łatwiej łączyć wyniki z tym, co działo się w życiu. Okresy dodasz na ekranie Waga.</li>
+        <li><strong>Testy siły</strong> (<a href="#/testy">📈 Postępy → Testy</a>): maksymalny zwis, podciąganie itp. Rób je wypoczęty, zawsze tak samo (ta sama listwa, rozgrzewka, pora dnia).</li>
+        <li>Na wykresach widać okresy (np. „redukcja”, „wyjazd”), żeby łatwiej łączyć wyniki z tym, co działo się w życiu. Okresy dodasz w Postępy → Waga.</li>
         <li>Sprawdź <strong>Formę i projekty</strong> w Analityce: czy wyceny idą w górę i jakie drogi warto wybrać na projekt.</li>
         <li><strong>Kopia zapasowa</strong> – ⚙️ Ustawienia → ⬇️ Eksportuj. Plik przenieś np. na Dysk Google.</li>
       </ul>`,
@@ -115,13 +120,12 @@ const SECTIONS = [
     id: 'where', icon: '🧭', title: 'Gdzie co jest',
     body: `
       <table class="tbl help-map"><tbody>
-        <tr><td>⚖️ Waga</td><td>ważenie, trend, siła względna, statystyki, okresy</td></tr>
-        <tr><td>⏱️ Timer</td><td>chwytotablica: protokoły, obciążenie, serie; obok Próby na ścianie</td></tr>
-        <tr><td>📓 Dziennik</td><td>wszystkie treningi, ćwiczenia z seriami, kalendarz</td></tr>
-        <tr><td>📈 Testy</td><td>testy siły i ich wykresy</td></tr>
-        <tr><td>🧗 Przejścia</td><td>logbook dróg i boulderów, próby, projekty</td></tr>
-        <tr><td>📋 Plany</td><td>najbliższy trening (checklista), plan tygodnia, pula, fazy, check-in; stąd Biblioteka i Analityka</td></tr>
-        <tr><td>⚙️ Ustawienia</td><td>profil, skale wycen, import 8a.nu, kopia zapasowa, wersja</td></tr>
+        <tr><td>🏠 Dziś</td><td>start: ważenie (też z wagi Bluetooth), dzisiejszy trening i plan tygodnia, Fizjo, kopia zapasowa</td></tr>
+        <tr><td>🧗 Trening</td><td>robienie treningu: 📋 najbliższy trening (checklista) · ⏱ Zwisy (timer chwytotablicy) · 🔁 Próby na ścianie · 🌙 MoonBoard · 🩺 Fizjo</td></tr>
+        <tr><td>📓 Dziennik</td><td>zapis tego, co zrobiłeś: Treningi (lista, kalendarz) · Przejścia (logbook dróg i boulderów, projekty)</td></tr>
+        <tr><td>📈 Postępy</td><td>⚖️ Waga (trend, wykres, cel, okresy, import z Libry) · Testy siły · Analityka · 🏆 Rekordy wycen</td></tr>
+        <tr><td>📋 Plany</td><td>plan tygodnia, pula, fazy, check-in, wklejanie planu z tekstu · 📚 Biblioteka ćwiczeń</td></tr>
+        <tr><td>⚙️ Ustawienia</td><td>profil, skale wycen, synchronizacja, import 8a.nu, kopia zapasowa, test wagi Bluetooth, wersja</td></tr>
       </tbody></table>`,
   },
   {
@@ -135,7 +139,7 @@ const SECTIONS = [
         <dt>Zmieniłem telefon / wyczyściłem dane</dt>
         <dd>Zainstaluj aplikację ponownie i zaimportuj ostatnią kopię zapasową (⚙️ Ustawienia → Kopia zapasowa).</dd>
         <dt>Obciążenie w % masy ciała wygląda dziwnie</dt>
-        <dd>Liczy się z trendu wagi. Bez ważeń z ostatnich tygodni trend jest nieaktualny – zważ się kilka razy.</dd>
+        <dd>Liczy się z dzisiejszego pomiaru, a bez niego z trendu wagi. Bez ważeń z ostatnich tygodni trend jest nieaktualny – zważ się kilka razy.</dd>
         <dt>Czy dane trafiają do internetu?</dt>
         <dd>Tylko jeśli włączysz synchronizację (⚙️ Ustawienia → Synchronizacja, logowanie kontem Google). Wtedy kopia trafia do Twojej prywatnej bazy w Firebase, widocznej tylko dla Twojego konta. Bez logowania wszystko zostaje w telefonie.</dd>
         <dt>Jak przenieść dane na nowy telefon albo komputer?</dt>

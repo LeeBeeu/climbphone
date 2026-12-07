@@ -1,4 +1,4 @@
-// Ekran „Fizjo” (zakładka Timer): zestawy ćwiczeń fizjo z animowanymi rysunkami, odhaczanie dni dla każdej osoby
+// Ekran „Fizjo” (zakładka Trening): zestawy ćwiczeń fizjo z animowanymi rysunkami, odhaczanie dni dla każdej osoby
 // i tryb „Ćwicz ze mną” (odliczanie, zmiana strony, sygnały). Adresy: #/fizjo, #/fizjo?zestaw=ID, #/fizjo?zestaw=ID&cw=1.
 // Dane: physio-data.js, rysunki: physio-figs.js, obliczenia: physio-calc.js.
 import { getState, update, uid } from './store.js';

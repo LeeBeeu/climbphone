@@ -159,7 +159,7 @@ function restoreRoute() {
   return HOME;
 }
 
-// Przycisk Wstecz (Android): na dole historii zawsze Waga, zakładki podmieniają ekran zamiast dokładać kroki
+// Przycisk Wstecz (Android): na dole historii zawsze Dziś, zakładki podmieniają ekran zamiast dokładać kroki
 // (zasady w nav-calc.js). Głębokość wpisu trzymamy w history.state.d – przeżywa przeładowanie strony.
 let depth = 0;
 let pendingTab = null; // zakładka do pokazania po cofnięciu historii

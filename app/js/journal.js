@@ -14,6 +14,13 @@ const STATUS_TEXT = { planned: 'zaplanowany', done: 'zrobiony', partial: 'częś
 import { findExercise, journalExerciseFrom, allExercises } from './library-calc.js';
 import { planSources, journalFromPlan } from './session-calc.js';
 import { SETS as PHYSIO_SETS, setById as physioSet } from './physio-data.js';
+import { ascentsByDate, ascentsSummary } from './journal-calc.js';
+import { gradeIndex } from './grades.js';
+
+// Przejścia z logbooka przy treningu z tego samego dnia (jedna linia na dzień, przy najnowszym treningu).
+const ascentRank = (a) => gradeIndex(a.system, a.grade);
+const ascentsLine = (list) => (list?.length
+  ? `<div class="item-sub">🧗 Przejścia (${list.length}): <a href="#/przejscia">${esc(ascentsSummary(list, ascentRank))}</a></div>` : '');
 
 // Obciążenie zapisane z timera: „+5 kg · 106% MC (MC 80,8 kg)”.
 function hangLoadHtml(l) {
@@ -194,7 +201,7 @@ function exCardHtml(ex, i, moves, bw, sessions) {
           <button type="button" class="icon" data-a="delSet" aria-label="Usuń serię ${j + 1}">✕</button>
         </div>`).join('')}
       <button type="button" class="btn ghost small" data-a="addSet">+ Seria</button>
-      ${ex.bodyweight && !bw ? '<p class="muted">Brak masy ciała z tego dnia – % MC pojawi się po dodaniu pomiaru w zakładce Waga.</p>' : ''}
+      ${ex.bodyweight && !bw ? '<p class="muted">Brak masy ciała z tego dnia – % MC pojawi się po dodaniu pomiaru (Dziś albo Postępy → Waga).</p>' : ''}
       ${ex.bodyweight && bw ? `<p class="muted">Masa ciała ${kgText(bw)} kg (trend z dnia treningu). Ujemne kg = odciążenie gumą.</p>` : ''}
     </div>`;
 }
@@ -214,7 +221,11 @@ function listHtml(sessions) {
   }
   let html = '';
   let month = '';
+  const byDay = ascentsByDate(getState().ascents);
+  const shownDays = new Set();
   for (const s of sessions) {
+    const asc = shownDays.has(s.date) ? null : byDay[s.date];
+    shownDays.add(s.date);
     const m = s.date.slice(0, 7);
     if (m !== month) {
       if (month) html += '</ul>';
@@ -234,6 +245,7 @@ function listHtml(sessions) {
           ${hangLoadHtml(s.hang_load)}
           ${s.hang_sets?.length ? `<div class="item-sub">Serie: ${esc(fmtSets(s.hang_sets))}</div>` : ''}
           ${exercisesHtml(s, checkable)}
+          ${ascentsLine(asc)}
           ${s.notes ? `<div class="item-notes">${esc(s.notes)}</div>` : ''}
         </div>
         <div class="item-actions">
@@ -274,7 +286,6 @@ export function renderJournal(view) {
       </div>
       ${formOpen ? formHtml(draft) : '<button class="btn primary big" id="add">+ Nowy trening</button>'}
       ${!formOpen && physioCta && sessions.some((s) => s.id === physioCta && s.date === today()) ? physioCtaHtml() : ''}
-      <span class="row-links" style="align-self:flex-end"><a class="btn ghost small" href="#/biblioteka">📚 Biblioteka ćwiczeń</a><a class="btn ghost small" href="#/analityka">📊 Analityka</a></span>
       <div class="seg" id="jmode">
         <button data-m="list" class="${jmode === 'list' ? 'active' : ''}">📋 Lista</button>
         <button data-m="calendar" class="${jmode === 'calendar' ? 'active' : ''}">📅 Kalendarz</button>
@@ -606,7 +617,8 @@ export function renderJournal(view) {
           <span class="wk-status missed"></span>pominięty</p>
       </section>
       ${selDay ? `<h3 class="group-title">${fmtDateLong(selDay)}</h3>
-        ${selList.length ? listHtml([...selList].sort(byNewest)).replace(/<h3 class="group-title">[^<]*<\/h3>/, '') : '<p class="muted">Brak treningów tego dnia.</p>'}
+        ${selList.length ? listHtml([...selList].sort(byNewest)).replace(/<h3 class="group-title">[^<]*<\/h3>/, '')
+          : `<p class="muted">Brak treningów tego dnia.</p>${ascentsLine(ascentsByDate(st.ascents)[selDay])}`}
         <button class="btn" id="addOnDay">+ Trening tego dnia</button>` : ''}`;
   }
 

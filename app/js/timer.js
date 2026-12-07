@@ -300,8 +300,8 @@ export function renderTimer(view) {
     const last = lastHangLoad(selectedId);
     const bwLine = bw?.source === 'trend' || bw?.source === 'today'
       ? `<p class="muted">Masa ciała: <strong>${kgText(bw.kg)} kg</strong> <small>(${bw.source === 'today'
-        ? 'dzisiejszy pomiar' : `trend z zakładki Waga, ${fmtDate(bw.date)}`})</small></p>`
-      : `<label class="field"><span>Masa ciała (kg) <small>– brak pomiarów w zakładce Waga</small></span>
+        ? 'dzisiejszy pomiar' : `trend z wagi, ${fmtDate(bw.date)}`})</small></p>`
+      : `<label class="field"><span>Masa ciała (kg) <small>– brak pomiarów wagi</small></span>
           <input type="number" id="bw" inputmode="decimal" step="0.1" min="30" max="200" value="${bw?.kg ?? ''}" placeholder="np. 75"></label>`;
     return `
       <section class="card">
@@ -421,7 +421,7 @@ export function renderTimer(view) {
 
   // ---------- Ważenie z obciążeniem (waga Bluetooth) ----------
   // Stajesz na wadze w pasie z ciężarkami: dociążenie = wynik − dzisiejsza masa ciała. Gdy dziś jeszcze nie ważono,
-  // najpierw pomiar bez obciążenia (zapisany w zakładce Waga), potem z obciążeniem.
+  // najpierw pomiar bez obciążenia (zapisany w Postępy → Waga), potem z obciążeniem.
   let btLoadMsg = '';
   let stopLoadBt = null;
   const loadMsg = (text) => {

@@ -64,7 +64,7 @@ function syncPlanCheck(s, item) {
   if (item.done && !item.skipped) checks[item.src.key] = true; else delete checks[item.src.key];
 }
 
-// Karta na ekranie Plany.
+// Karta „Najbliższy trening” (ekrany Plany i Dziś).
 export function sessionCardHtml() {
   const ns = getState().nextSession;
   if (!ns) {

@@ -38,14 +38,15 @@ Aplikacja ma być osobistym narzędziem wspinacza. Łączy notowanie masy ciała
 | Stos technologiczny | PWA: czysty JavaScript (moduły ES), CSS z tokenami kolorów, service worker; testy obliczeń w Node (`npm test`) | Bez zależności npm. Lokalny podgląd: `npm start` (port 5173). |
 | Platformy | Przeglądarka na komputerze; Samsung (Android) jako zainstalowana PWA z https://leebeeu.github.io/climbphone/ | Działa offline po pierwszym uruchomieniu. |
 | Przechowywanie danych | Lokalnie: jeden obiekt w localStorage (`climbphone.v1`) na każdym urządzeniu osobno | Kopia i przenoszenie: Ustawienia → Eksport/Import (JSON). |
-| Gotowe ekrany i funkcje | Waga, Timer, Dziennik, Testy, Przejścia, Plany, Ustawienia | Szczegóły w tabeli poniżej. |
+| Gotowe ekrany i funkcje | 5 zakładek (od v40/v41, grudzień 2026): 🏠 Dziś · 🧗 Trening (Trening, Zwisy, Próby, MoonBoard, Fizjo) · 📓 Dziennik (Treningi, Przejścia) · 📈 Postępy (Waga, Testy, Analityka, Rekordy) · 📋 Plany (Plany, Biblioteka); Ustawienia i Pomoc u góry | Szczegóły w tabeli poniżej. Nowa funkcja = nowa sekcja w istniejącej zakładce. |
 | Struktura danych | Kolekcje: `weightEntries`, `weightGoals`, `sessions`, `ascents`, `plans`, `planChecks`, `timerPresets`, `settings` | Model wagi w sekcji Etapu 1; pozostałe opisane w kodzie (`app/js/store.js`). |
 
 **Ekrany dziś**
 
 | Ekran | Co robi | Odpowiednik w etapach |
 | --- | --- | --- |
-| Waga | Szybki wpis, trend, tempo, cel i prognoza, wykres, lista pomiarów, import i eksport CSV | Etap 1 (MVP gotowe, odebrane na telefonie 17.11.2026) |
+| Dziś | Start aplikacji: ważenie (waga Bluetooth bez dotykania), dzisiejsze treningi i plan tygodnia, zestawy Fizjo z przypomnieniem, kopia zapasowa | Przebudowa nawigacji (v41) |
+| Waga (Postępy) | Szybki wpis, trend, tempo, cel i prognoza, wykres, lista pomiarów, import i eksport CSV | Etap 1 (MVP gotowe, odebrane na telefonie 17.11.2026) |
 | Timer | Protokoły zwisów (repeaters, max hangs, wytrzymałość, rozgrzewka) i własne; fazy przygotowanie, zwis, odpoczynek, przerwa między seriami; dźwięk, wibracja, blokada wygaszania ekranu; obciążenie w kg albo % masy ciała (z trendu wagi); zapis do dziennika z obciążeniem | Etap 2: timer ✅ (dźwięki planowane z wyprzedzeniem, wznowienie, „Dopasuj”, listwa w mm); tryb prób na ścianie ✅ |
 | Dziennik | Sesje treningowe: data, rodzaj, czas, RPE, notatki; podsumowanie tygodnia i miesiąca | Etap 2: kalendarz ✅ (lista albo kalendarz miesiąca i tygodnia, status planu tygodnia), szkic wpisu przywracany |
 | Przejścia | Drogi i bouldery w modelu 8a.nu: rejon, sektor, styl (OS, Flash, RP, wędka, próba), próby, ocena, soft/hard, FA, charakter drogi; import z 8a.nu; logbook z sortowaniem po dacie i trudności; scorecard i piramida wycen | Etap 4: drogi w skałach 🟡 (brak GPS i zdjęć) |
