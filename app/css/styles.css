@@ -92,7 +92,7 @@ main {
   bottom: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: var(--surface);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
@@ -859,3 +859,9 @@ a.icon { text-decoration: none; display: inline-grid; place-items: center; }
 /* Waga Bluetooth – dziennik pakietów */
 .bt-log { font-size: 0.72rem; line-height: 1.35; white-space: pre-wrap; word-break: break-all; max-height: 50vh; overflow-y: auto;
   background: var(--surface2); padding: 0.5rem; border-radius: 8px; margin: 0; }
+
+/* Pasek sekcji zakładki (Trening | Zwisy | Próby…) – nad ekranem, poza #view */
+.subnav { max-width: 640px; margin: 0 auto; padding: 12px 16px 0; }
+.subnav.wide { max-width: 1100px; }
+.subnav-seg .seg-link { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; font-size: 12px; min-width: 0; }
+.subnav-seg .seg-link span { font-size: 18px; line-height: 1.1; }

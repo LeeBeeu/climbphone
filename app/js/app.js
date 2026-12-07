@@ -21,32 +21,47 @@ import { esc, today, pwa } from './ui.js';
 import { RESUME_MAX_MS } from './timer.js';
 import { HOME, tabAction } from './nav-calc.js';
 
+// Ekrany. `tab` = zakładka dolnego paska (dzis / trening / dziennik / postepy / plany); ekrany jednej zakładki
+// przełącza pasek sekcji nad ekranem (SECTIONS). Nowa funkcja = nowy ekran w istniejącej zakładce, nie nowa zakładka.
 const routes = {
-  waga: { title: 'Masa ciała', render: renderWeight },
-  timer: { title: 'Timer chwytotablicy', render: renderTimer },
-  dziennik: { title: 'Dziennik treningów', render: renderJournal },
-  testy: { title: 'Testy siły', render: renderTests },
-  przejscia: { title: 'Przejścia', render: renderAscents, wide: true },
-  plany: { title: 'Plany treningowe', render: renderPlans },
-  analityka: { title: 'Analityka', render: renderAnalytics, tab: 'plany' },
+  dzis: { title: 'Dziś', render: renderWeight, tab: 'dzis' },
+  trening: { title: 'Najbliższy trening', render: renderSession, tab: 'trening' },
+  timer: { title: 'Timer chwytotablicy', render: renderTimer, tab: 'trening' },
+  proby: { title: 'Próby na ścianie', render: renderAttempts, tab: 'trening' },
+  moonboard: { title: 'Sesja MoonBoard', render: renderMoonboard, tab: 'trening' },
+  fizjo: { title: 'Fizjo', render: renderPhysio, tab: 'trening' },
+  dziennik: { title: 'Dziennik treningów', render: renderJournal, tab: 'dziennik' },
+  przejscia: { title: 'Przejścia', render: renderAscents, wide: true, tab: 'dziennik' },
+  testy: { title: 'Testy siły', render: renderTests, tab: 'postepy' },
+  analityka: { title: 'Analityka', render: renderAnalytics, tab: 'postepy' },
+  plany: { title: 'Plany treningowe', render: renderPlans, tab: 'plany' },
   biblioteka: { title: 'Biblioteka ćwiczeń', render: renderLibrary, tab: 'plany' },
-  trening: { title: 'Najbliższy trening', render: renderSession, tab: 'plany' },
-  proby: { title: 'Próby na ścianie', render: renderAttempts, tab: 'timer' },
-  moonboard: { title: 'Sesja MoonBoard', render: renderMoonboard, tab: 'przejscia' },
-  fizjo: { title: 'Fizjo', render: renderPhysio, tab: 'timer' },
-  wagabt: { title: 'Waga Bluetooth', render: renderScaleBt, tab: 'waga' },
+  wagabt: { title: 'Waga Bluetooth', render: renderScaleBt, tab: 'dzis' },
   ustawienia: { title: 'Ustawienia', render: renderSettings },
   pomoc: { title: 'Pomoc', render: renderHelp, tab: 'pomoc' },
 };
+// Stare adresy (zakładki sprzed przebudowy, linki w kalendarzu) – dalej działają.
+const ALIASES = { waga: 'dzis' };
+
+// Pasek sekcji w zakładce: [ekran, ikona, nazwa]. Pierwszy ekran = domyślny po dotknięciu zakładki.
+const SECTIONS = {
+  trening: [['trening', '📋', 'Trening'], ['timer', '⏱', 'Zwisy'], ['proby', '🔁', 'Próby'], ['moonboard', '🌙', 'MoonBoard'], ['fizjo', '🩺', 'Fizjo']],
+  dziennik: [['dziennik', '📓', 'Treningi'], ['przejscia', '🧗', 'Przejścia']],
+  postepy: [['testy', '📈', 'Testy'], ['analityka', '📊', 'Analityka']],
+  plany: [['plany', '📋', 'Plany'], ['biblioteka', '📚', 'Biblioteka']],
+};
+// Ostatnio otwarta sekcja każdej zakładki – zakładka wraca tam, gdzie skończyłeś.
+const lastSection = {};
 
 const view = document.getElementById('view');
 // Nazwa ekranu z adresu; część po „?” to parametry ekranu (np. #/fizjo?zestaw=lydki).
-const routeName = () => location.hash.replace(/^#\/?/, '').split('?')[0];
+const rawName = () => location.hash.replace(/^#\/?/, '').split('?')[0];
+const routeName = () => ALIASES[rawName()] || rawName();
 let cleanup = null;
 
 function navigate() {
   const name = routeName();
-  const key = routes[name] ? name : 'waga';
+  const key = routes[name] ? name : HOME;
   const route = routes[key];
 
   cleanup?.();
@@ -54,16 +69,38 @@ function navigate() {
   view.classList.toggle('wide', !!route.wide);
   document.getElementById('title').textContent = route.title;
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === (route.tab || key)));
+  renderSubnav(key, route);
   cleanup = route.render(view) || null;
   showReminderBanner();
   window.scrollTo(0, 0);
   try { localStorage.setItem(UI_KEY, JSON.stringify({ route: key, at: Date.now() })); } catch { /* brak pamięci */ }
 }
 
+// Pasek sekcji nad ekranem (np. Trening | Zwisy | Próby | MoonBoard | Fizjo). Przełączenie sekcji podmienia
+// wpis historii – Wstecz nie przechodzi przez kolejne sekcje.
+const subnav = document.getElementById('subnav');
+function renderSubnav(key, route) {
+  const list = SECTIONS[route.tab];
+  const inList = list?.some(([k]) => k === key);
+  if (inList) lastSection[route.tab] = key;
+  subnav.hidden = !inList;
+  subnav.classList.toggle('wide', !!route.wide);
+  subnav.innerHTML = inList ? `<div class="seg subnav-seg">${list.map(([k, icon, label]) =>
+    `<a href="#/${k}" data-sec="${k}" class="seg-link${k === key ? ' active' : ''}"><span>${icon}</span>${label}</a>`).join('')}</div>` : '';
+}
+subnav.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-sec]');
+  if (!a) return;
+  e.preventDefault();
+  if (a.dataset.sec === routeName()) return;
+  history.replaceState({ d: depth }, '', `#/${a.dataset.sec}`);
+  navigate();
+});
+
 // Przypomnienie fizjo (np. łydki o 20:00): baner na ekranach startowych, gdy ktoś dziś jeszcze nie ćwiczył.
 // Powiadomienie poza aplikacją daje wydarzenie w kalendarzu telefonu (physio.js).
 const REM_HIDDEN_KEY = 'climbphone.reminderHidden';
-const BANNER_ROUTES = ['waga', 'dziennik', 'timer', 'fizjo'];
+const BANNER_ROUTES = ['dzis', 'dziennik', 'trening', 'timer', 'fizjo'];
 function showReminderBanner() {
   document.getElementById('remBanner')?.remove();
   const name = routeName() || HOME;
@@ -149,7 +186,14 @@ document.querySelector('.tabbar').addEventListener('click', (e) => {
   const a = e.target.closest('a[data-tab]');
   if (!a) return;
   e.preventDefault();
-  const target = a.dataset.tab;
+  // Zakładka z sekcjami otwiera ostatnio używaną sekcję (albo pierwszą).
+  const tab = a.dataset.tab;
+  const target = lastSection[tab] || SECTIONS[tab]?.[0][0] || tab;
+  if (routes[routeName()]?.tab === tab && SECTIONS[tab] && routeName() !== SECTIONS[tab][0][0]) {
+    // Już jesteś w tej zakładce – dotknięcie wraca do jej pierwszej sekcji.
+    history.replaceState({ d: depth }, '', `#/${SECTIONS[tab][0][0]}`);
+    return navigate();
+  }
   const act = tabAction(depth, currentKey(), target);
   if (act.type === 'push') location.hash = `#/${target}`;
   else if (act.type === 'replace') { history.replaceState({ d: depth }, '', `#/${target}`); navigate(); }

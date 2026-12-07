@@ -129,7 +129,6 @@ export function renderPhysio(view) {
     const run = loadRun();
     const runSet = run && setById(run.setId);
     view.innerHTML = `
-      <div class="seg"><a href="#/timer" class="seg-link">⏱ Zwisy</a><a href="#/proby" class="seg-link">🧗 Próby</a><a class="seg-link active">🩺 Fizjo</a></div>
       ${personChipsHtml()}
       ${runSet ? `<section class="card resume-card">
         <strong>⏯ Przerwane ćwiczenia: ${esc(runSet.name)}</strong>

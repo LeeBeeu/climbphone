@@ -5,11 +5,11 @@ import { tabAction } from '../app/js/nav-calc.js';
 
 test('ta sama zakładka – nic się nie dzieje', () => {
   assert.deepEqual(tabAction(1, 'dziennik', 'dziennik'), { type: 'none' });
-  assert.deepEqual(tabAction(0, 'waga', 'waga'), { type: 'none' });
+  assert.deepEqual(tabAction(0, 'dzis', 'dzis'), { type: 'none' });
 });
 
 test('z ekranu głównego zakładka dokłada jeden krok', () => {
-  assert.deepEqual(tabAction(0, 'waga', 'timer'), { type: 'push' });
+  assert.deepEqual(tabAction(0, 'dzis', 'timer'), { type: 'push' });
 });
 
 test('między zakładkami – podmiana, bez nowych kroków', () => {
@@ -21,7 +21,7 @@ test('z podstrony – cofnięcie do poziomu zakładek', () => {
   assert.deepEqual(tabAction(3, 'ustawienia', 'timer'), { type: 'back', steps: 2 });
 });
 
-test('Waga – powrót na sam dół historii', () => {
-  assert.deepEqual(tabAction(1, 'timer', 'waga'), { type: 'back', steps: 1 });
-  assert.deepEqual(tabAction(3, 'pomoc', 'waga'), { type: 'back', steps: 3 });
+test('Dziś – powrót na sam dół historii', () => {
+  assert.deepEqual(tabAction(1, 'timer', 'dzis'), { type: 'back', steps: 1 });
+  assert.deepEqual(tabAction(3, 'pomoc', 'dzis'), { type: 'back', steps: 3 });
 });

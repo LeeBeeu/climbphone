@@ -187,7 +187,6 @@ export function renderTimer(view) {
     const saved = run ? null : loadSavedRun();
     const savedPh = saved ? buildPhases(saved.config)[saved.idx] : null;
     view.innerHTML = `
-      <div class="seg"><a class="seg-link active">⏱ Zwisy</a><a href="#/proby" class="seg-link">🧗 Próby</a><a href="#/fizjo" class="seg-link">🩺 Fizjo</a></div>
       ${saved ? `<section class="card resume-card" id="resumeCard">
         <strong>⏯ Przerwany trening: ${esc(saved.config.name)}</strong>
         <p class="muted">${savedPh?.set ? `Seria ${savedPh.set}/${saved.config.sets}` : 'Początek'} · przerwany ${

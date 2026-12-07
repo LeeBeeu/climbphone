@@ -250,9 +250,9 @@ export function renderSession(view) {
       ${live
         ? '<button class="btn primary big" id="finish">✓ Zakończ i zapisz w dzienniku</button>'
         : `<button class="btn primary big" id="startS" ${ns.items.length ? '' : 'disabled'}>▶ Zaczynam trening</button>
-           <p class="muted">Plan jest zapisany – wrócisz do niego w każdej chwili z ekranu Plany.</p>`}
+           <p class="muted">Plan jest zapisany – wrócisz do niego w każdej chwili z zakładki Trening.</p>`}
       <div class="row">
-        <button class="btn ghost" id="toPlans">← Plany</button>
+        <button class="btn ghost" id="toPlans">📋 Plany</button>
         ${live ? '<button class="btn ghost" id="unstart">✏️ Planowanie</button>' : ''}
         <button class="btn danger" id="delS">🗑️ Usuń</button>
       </div>`;
@@ -285,7 +285,7 @@ export function renderSession(view) {
           <p class="muted">Najpierw układasz listę – odhaczanie zaczyna się dopiero po „Zaczynam trening”.</p>
         </form>
       </section>
-      <button class="btn ghost" id="toPlans">← Plany</button>`;
+      <button class="btn ghost" id="toPlans">📋 Plany</button>`;
     let place = 'gym';
     view.querySelectorAll('#place button').forEach((b) => b.addEventListener('click', () => {
       place = b.dataset.p;

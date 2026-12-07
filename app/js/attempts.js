@@ -58,7 +58,6 @@ export function renderAttempts(view) {
   function renderSetup() {
     unlock();
     view.innerHTML = `
-      <div class="seg"><a href="#/timer" class="seg-link">⏱ Zwisy</a><a class="seg-link active">🧗 Próby</a><a href="#/fizjo" class="seg-link">🩺 Fizjo</a></div>
       <section class="card">
         <h2>Próby na ścianie</h2>
         <p class="muted">Stoper do treningu na ścianie: mierzy czas każdej próby i odpoczynku między nimi. Ekran nie gaśnie.</p>

@@ -1,10 +1,10 @@
 // Przycisk „Wstecz” na Androidzie: historia ma być płytka.
-// Na dole zawsze ekran główny (Waga, głębokość 0). Zakładki dolnego paska nie dokładają kroków –
-// podmieniają ekran na głębokości 1. Dzięki temu z dowolnej zakładki: Wstecz → Waga, Wstecz → wyjście.
+// Na dole zawsze ekran główny (Dziś, głębokość 0). Zakładki dolnego paska nie dokładają kroków –
+// podmieniają ekran na głębokości 1. Dzięki temu z dowolnej zakładki: Wstecz → Dziś, Wstecz → wyjście.
 // Podstrony otwierane z ekranu (Biblioteka, Ustawienia, Pomoc…) dokładają krok, więc Wstecz wraca na ekran,
 // z którego je otwarto.
 
-export const HOME = 'waga';
+export const HOME = 'dzis';
 
 /**
  * Co zrobić po dotknięciu zakładki dolnego paska.
