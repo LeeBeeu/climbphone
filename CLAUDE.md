@@ -76,6 +76,10 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v35 (7.12.2026): „📶 Waga Bluetooth – test” (`#/wagabt`, Ustawienia → Masa ciała; `scale-bt.js`,
+  `scale-bt-calc.js`). Waga Raven z aplikacją Fitdays (iComon) – protokół nieopisany, więc najpierw tryb testowy:
+  Web Bluetooth (tylko Chrome), lista usług/cech, powiadomienia i reklamy BLE jako hex, podpowiedź pozycji masy
+  (`weightCandidates`), „Kopiuj dziennik”. Do zrobienia: dekoder po dzienniku od użytkownika → przycisk na ekranie Waga.
 - Wersja v34 (7.12.2026, potwierdzona na telefonie): przypomnienie fizjo (np. łydki o 20:00) – karta „⏰ Przypomnienie” w zestawie,
   `settings.physioReminders = {setId: {time}}`. Baner „⏰ Ćwiczenia na dziś” (`showReminderBanner` w app.js,
   `remindersDue` w physio-calc.js) od tej godziny na Waga/Dziennik/Timer/Fizjo dla osób, które dziś nie ćwiczyły;
