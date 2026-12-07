@@ -77,7 +77,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v43 (7.12.2026): kopia zapasowa tylko w Ustawieniach (decyzja użytkownika) – bez karty przypomnienia na
+- Wersja v43 (7.12.2026, potwierdzona na telefonie): kopia zapasowa tylko w Ustawieniach (decyzja użytkownika) – bez karty przypomnienia na
   ekranie Dziś i bez ustawienia „Przypominaj o kopii” (`backupReminderHtml` usunięte; `backupStatus` zostaje do daty).
 - Wersja v42 (7.12.2026, potwierdzona na telefonie): przebudowa nawigacji, etap 3 z 3 (koniec). Dziennik: przy treningu linia „🧗 Przejścia (n): …”
   z przejściami z tego dnia (`ascentsByDate`/`ascentsSummary` w `journal-calc.js`, kolejność wg `gradeIndex`), także
