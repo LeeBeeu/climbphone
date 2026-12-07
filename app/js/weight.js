@@ -10,7 +10,7 @@ import {
   changeStats, monthlyChanges, periodsInWindow, periodNames, validatePeriod, periodChange, maintenance,
 } from './weight-stats.js';
 import { bmi } from './profile-calc.js';
-import { btSupported, chooseDevice, watchScale, NO_WATCH_TEXT } from './scale-bt-read.js';
+import { btSupported, chooseDevice, watchScale, NO_WATCH_TEXT, rememberDevice, rememberedDevice, rememberedInfo, forgetDevice } from './scale-bt-read.js';
 
 const RANGES = [['14', '2 tyg.'], ['90', '3 mies.'], ['365', 'Rok'], ['all', 'Całość']];
 const STATUS = {
@@ -107,6 +107,8 @@ function entryHtml(m) {
         <button type="button" class="btn step" data-step="0.1" aria-label="Więcej o 0,1 kg">+</button>
       </div>
       ${!e && btSupported() ? `<div class="row bt-weigh"><button type="button" class="btn ghost" id="btWeigh">📶 Odczytaj z wagi</button></div>
+        ${rememberedInfo() ? `<p class="muted small-note">Waga: ${esc(rememberedInfo().name || 'zapamiętana')} · <button type="button" class="link" id="btForget">wybierz inną</button>
+          ${navigator.bluetooth.getDevices ? '' : '<br>Żeby nie wybierać wagi z listy, włącz w chrome://flags „Web Bluetooth new permissions backend”.'}</p>` : ''}
         <p class="muted" id="btStatus" hidden></p>` : ''}
       <details ${e ? 'open' : ''}>
         <summary>Data i godzina, % tłuszczu, notatka</summary>
@@ -635,7 +637,8 @@ export function renderWeight(view) {
       $('#kg').value = kg(Math.round((current + Number(b.dataset.step)) * 10) / 10);
     }));
 
-    $('#btWeigh')?.addEventListener('click', weighBt);
+    $('#btWeigh')?.addEventListener('click', () => weighBt());
+    $('#btForget')?.addEventListener('click', () => { endBt(); forgetDevice(); render(); });
 
     $('#save').addEventListener('click', () => {
       const editing = editingId ? model.entries.find((x) => x.id === editingId) : null;
@@ -770,16 +773,22 @@ export function renderWeight(view) {
     stopBt = null;
     clearTimeout(btTimer);
   }
-  async function weighBt() {
+  async function weighBt(pick = false) {
     const $ = (sel) => view.querySelector(sel);
     const status = (text) => { const el = $('#btStatus'); if (el) { el.hidden = false; el.textContent = text; } };
     endBt();
-    let device;
-    try {
-      device = await chooseDevice({ filters: [{ namePrefix: 'AAA' }] });
-    } catch (e) {
-      if (e.name !== 'NotFoundError') status(`Bluetooth: ${e.message}`);
-      return;
+    // Najpierw zapamiętana waga (bez okna wyboru), inaczej lista urządzeń.
+    let device = pick ? null : await rememberedDevice();
+    if (!device) {
+      try {
+        device = await chooseDevice({ filters: [{ namePrefix: 'AAA' }] });
+      } catch (e) {
+        if (e.name !== 'NotFoundError') status(`Bluetooth: ${e.message}`);
+        return;
+      }
+      const first = !rememberedInfo();
+      rememberDevice(device);
+      if (first) render(); // pokaż „Waga: … · wybierz inną”
     }
     try {
       stopBt = await watchScale(device, {

@@ -49,4 +49,24 @@ export async function watchScale(device, { onReading, onRaw }) {
   };
 }
 
+// Zapamiętana waga: Chrome trzyma zgodę na urządzenie, a navigator.bluetooth.getDevices() zwraca je bez okna wyboru
+// (na Androidzie może wymagać flagi chrome://flags „Web Bluetooth new permissions backend”). Id trzymamy u siebie.
+const SCALE_KEY = 'climbphone.scaleDevice';
+export const rememberDevice = (device) => {
+  try { localStorage.setItem(SCALE_KEY, JSON.stringify({ id: device.id, name: device.name || '' })); } catch { /* brak pamięci */ }
+};
+export const forgetDevice = () => { try { localStorage.removeItem(SCALE_KEY); } catch { /* brak pamięci */ } };
+export function rememberedInfo() {
+  try { return JSON.parse(localStorage.getItem(SCALE_KEY) || 'null'); } catch { return null; }
+}
+/** Zapamiętana waga bez okna wyboru albo null (brak zgody, brak getDevices, nic nie zapamiętano). */
+export async function rememberedDevice() {
+  const info = rememberedInfo();
+  if (!info || !navigator.bluetooth?.getDevices) return null;
+  try {
+    const list = await navigator.bluetooth.getDevices();
+    return list.find((d) => d.id === info.id) || null;
+  } catch { return null; }
+}
+
 export const NO_WATCH_TEXT = 'Chrome nie nasłuchuje wag Bluetooth. Wpisz w pasku adresu chrome://flags, włącz „Experimental Web Platform features” i uruchom Chrome ponownie.';
