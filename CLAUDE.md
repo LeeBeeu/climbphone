@@ -76,12 +76,12 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v38 (7.12.2026): ważenie bez dotykania – ekran Waga sam nasłuchuje zapamiętanej wagi (`autoBt` przy otwarciu
+- Wersja v38 (7.12.2026, potwierdzona na telefonie): ważenie bez dotykania – ekran Waga sam nasłuchuje zapamiętanej wagi (`autoBt` przy otwarciu
   i powrocie z tła, do 5 min) i zapisuje wynik końcowy (`source: 'bluetooth'`) z „Cofnij”; wynik daleko od trendu
   (`validateWeight` – np. syn) tylko do pola. Timer: „📶 Zważ się z obciążeniem” – dociążenie = wynik − dzisiejsza
   masa (`todayWeight`, `addedFromScale` w `scale-bt-calc.js`); bez dzisiejszego pomiaru najpierw ważenie bez
   obciążenia (zapis w Wadze). `bodyWeight()` w timerze bierze dzisiejszy pomiar przed trendem.
-- Wersja v37 (7.12.2026): zapamiętana waga – po pierwszym wyborze `climbphone.scaleDevice` ({id, name}),
+- Wersja v37 (7.12.2026, potwierdzona na telefonie): zapamiętana waga – po pierwszym wyborze `climbphone.scaleDevice` ({id, name}),
   potem `navigator.bluetooth.getDevices()` bez okna wyboru (`rememberedDevice` w `scale-bt-read.js`); link „wybierz inną”.
   Bez getDevices (flaga chrome://flags „Web Bluetooth new permissions backend”) – lista jak wcześniej i podpowiedź.
 - Wersja v36 (7.12.2026, potwierdzona na telefonie): przycisk „📶 Odczytaj z wagi” na ekranie Waga (`scale-bt-read.js`). Waga użytkownika to
