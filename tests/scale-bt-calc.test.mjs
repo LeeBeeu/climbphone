@@ -57,3 +57,12 @@ test('waga AAA002: ramka impedancji – surowe liczby', async () => {
   assert.equal(r.raw, 5000);
   assert.equal(r.low, 5000);
 });
+
+test('waga AAA002: impedancja w omach = p0–p1 (ramka z prawdziwej wagi)', async () => {
+  const { decodeAaa, fromHex } = await import('../app/js/scale-bt-calc.js');
+  const mac = '11 22 33 44 55 66 ';
+  const a = decodeAaa(0xa0ac, fromHex(mac + 'a2 ac a0 a2 06 b6')); // p = 02 0c 00 02 a6 16
+  assert.equal(a.kind, 'impedance');
+  assert.equal(a.ohm, 524);
+  assert.equal(decodeAaa(0xa0ac, fromHex(mac + 'a2 a8 a0 a2 06 b2')).ohm, 520);
+});

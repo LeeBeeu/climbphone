@@ -76,7 +76,8 @@ export function decodeAaa(companyId, bytes) {
   if ((sum & 0x1f) !== (p[5] & 0x1f)) return null;
   if (p[4] === 0xa6) {
     const raw = ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
-    return { kind: 'impedance', raw, low: raw & 0x3ffff, bytes: p.slice(0, 4) };
+    // Pomiary z wagi: p0–p1 = 0x020c / 0x0208 → 524 / 520 Ω (typowy zakres stopa–stopa), p2–p3 = 00 02.
+    return { kind: 'impedance', ohm: (p[0] << 8) | p[1], raw, low: raw & 0x3ffff, bytes: p.slice(0, 4) };
   }
   if (p[4] !== 0xad) return null;
   const grams = ((p[1] & 0x03) << 16) | (p[2] << 8) | p[3];
