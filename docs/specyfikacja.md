@@ -77,7 +77,7 @@ Moduł odpowiada na trzy pytania: ile ważę naprawdę (trend), w jakim tempie s
 | --- | --- | --- | --- |
 | MC-01 | Szybki wpis z ekranu głównego: pole wagi wstępnie wypełnione ostatnim pomiarem, zmiana o ±0,1 kg, zapis jednym tapnięciem | MVP | ✅ |
 | MC-02 | Data i godzina domyślnie „teraz”, z możliwością zmiany (wpis wstecz) | MVP | ✅ |
-| MC-03 | Pola opcjonalne: % tkanki tłuszczowej, notatka tekstowa | MVP | ✅ |
+| MC-03 | Pola opcjonalne: % tkanki tłuszczowej, notatka tekstowa; przy ważeniu na wadze Bluetooth boso % tłuszczu liczy się sam z impedancji (wzrost z Profilu, wynik zgodny z Fitdays) | MVP | ✅ |
 | MC-04 | Wiele wpisów dziennie; wartość dnia: pierwszy pomiar albo średnia dnia (ustawienie) | MVP | ✅ W metodzie Libry trend liczy się z każdego pomiaru, a wartość dnia to punkt na wykresie. |
 | MC-05 | Walidacja: zakres 30–200 kg, pytanie „Na pewno?” przy zmianie o ponad 2 kg wobec trendu | MVP | ✅ |
 | MC-06 | Codzienne przypomnienie o wybranej godzinie, domyślnie rano | v2 | ⬜ PWA: powiadomienia wymagają zgody i nie gwarantują dokładnej godziny. |

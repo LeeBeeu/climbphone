@@ -24,7 +24,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
   `normalize()` uzupełnia brakujące pola domyślnymi. Nowa kolekcja = dopisz ją do `defaults()` w store.js
   **i** do `COLLECTIONS`/`MAPS`/`SINGLES` w `app/js/sync-calc.js`, inaczej nie będzie synchronizowana.
 - Logika obliczeń w czystych modułach `*-calc.js` (bez DOM) z testami; ekrany w modułach bez `-calc`.
-- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 145 testów.
+- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 149 testów.
 - Podgląd: `npm start` (= `node server.cjs`, port 5173); konfiguracja podglądu w `.claude/launch.json`.
 - Biblioteka ćwiczeń (`app/js/library-data.js`, ok. 91 ćwiczeń) – opisy **własnymi słowami**; nie kopiujemy
   treści Crimpd ani innych aplikacji (są chronione, a repozytorium jest publiczne).
@@ -77,6 +77,10 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v44 (9.12.2026): % tłuszczu z wagi BT. Ramka impedancji AAA (typ 0xA6): p0–p1 = omy (`decodeAaa` → `ohm`), przychodzi
+  1–2 s po wyniku końcowym. `bodyFat` w `body-fat-calc.js`: FFM = 0,485·H²/R + 0,338·W + 5,32 − 1,17 (poprawka do Fitdays,
+  potwierdzona dwoma porównaniami przy różnym wzroście). `createWeigher` po zapisie czeka do 8 s na impedancję i dopisuje
+  `body_fat_pct`; wymaga `settings.height_cm`. Fitdays liczy też wodę ≈ 0,687·FFM i mięśnie ≈ 0,937·FFM (niewdrożone).
 - Wersja v43 (7.12.2026, potwierdzona na telefonie): kopia zapasowa tylko w Ustawieniach (decyzja użytkownika) – bez karty przypomnienia na
   ekranie Dziś i bez ustawienia „Przypominaj o kopii” (`backupReminderHtml` usunięte; `backupStatus` zostaje do daty).
 - Wersja v42 (7.12.2026, potwierdzona na telefonie): przebudowa nawigacji, etap 3 z 3 (koniec). Dziennik: przy treningu linia „🧗 Przejścia (n): …”
@@ -93,7 +97,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
   biblioteka. Sekcja podmienia wpis historii; zakładka pamięta ostatnią sekcję (`lastSection`), drugie dotknięcie →
   pierwsza sekcja. `HOME = 'dzis'` (nav-calc); od v41 `waga` = Postępy → Waga, `ALIASES` puste (miejsce na stare adresy).
   Nowe funkcje = nowa sekcja w istniejącej zakładce, nie nowa zakładka.
-- Wersja v39 (7.12.2026): ekran testowy wagi pokazuje surowe liczby z ramki impedancji (typ 0xA6; `decodeAaa` zwraca
+- Wersja v39 (7.12.2026, zakończone w v44): ekran testowy wagi pokazuje surowe liczby z ramki impedancji (typ 0xA6; `decodeAaa` zwraca
   `raw`/`low`/`bytes`). W toku: % tłuszczu – użytkownik zbiera 2–3 pomiary boso (dziennik testu + wyniki Fitdays,
   płeć/wiek/wzrost), potem rozpoznanie pola impedancji i własny wzór BIA dopasowany do Fitdays (dane tylko w telefonie).
 - Wersja v38 (7.12.2026, potwierdzona na telefonie): ważenie bez dotykania – ekran Waga sam nasłuchuje zapamiętanej wagi (`autoBt` przy otwarciu
