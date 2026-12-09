@@ -1,3 +1,4 @@
+import { autoAttach } from './journal-calc.js';
 import { getState, update, uid } from './store.js';
 import { btSupported, getScale, watchScale, NO_WATCH_TEXT } from './scale-bt-read.js';
 import { todayWeight, addedFromScale } from './scale-bt-calc.js';
@@ -768,8 +769,11 @@ export function renderTimer(view) {
     view.querySelector('#log').addEventListener('click', () => {
       const note = view.querySelector('#note').value.trim();
       const hangLoad = sessionHangLoad(sets, runLoad.bw?.kg);
-      update((s) => s.sessions.push({
-        id: uid(),
+      let joined = null;
+      update((s) => {
+        const id = uid();
+        s.sessions.push({
+        id,
         created: Date.now(),
         date: today(),
         type: 'Chwytotablica',
@@ -783,8 +787,10 @@ export function renderTimer(view) {
         hang_edge_mm: config.edge_mm || null,
         notes: [`${config.name}: ${hangsText} po ${config.hang} s${config.edge_mm ? `, listwa ${config.edge_mm} mm` : ''}`, note]
           .filter(Boolean).join('\n'),
-      }));
-      toast('Zapisano w dzienniku');
+        });
+        joined = autoAttach(s, id, 'timer'); // zaplanowany trening z pozycją zwisów – odhacza się sam
+      });
+      toast(joined ? `Zapisano i odhaczono w treningu „${joined.type}”` : 'Zapisano w dzienniku');
       prefilledFor = null; // następny trening wypełni się z tej sesji
       run = null;
       renderSetup();

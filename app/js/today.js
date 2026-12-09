@@ -9,6 +9,7 @@ import { sessionCardHtml } from './session.js';
 import { sessionStatus, checklistStatus } from './exercises.js';
 import { weekKeyOf } from './plan-calc.js';
 import { weekPlanStatus } from './today-calc.js';
+import { topSessions } from './journal-calc.js';
 import { setById as physioSet } from './physio-data.js';
 import { peopleOf, findLog } from './physio-calc.js';
 
@@ -40,7 +41,7 @@ function weightCardHtml(st, msg) {
 function trainingCardHtml(st) {
   const t = today();
   const week = weekKeyOf(t);
-  const done = st.sessions.filter((s) => s.date === t);
+  const done = topSessions(st.sessions).filter((s) => s.date === t); // bez sesji dołączonych do treningu
   const plans = weekPlanStatus(st.plans, st.planChecks, week);
   const mark = (s) => {
     const c = checklistStatus(s);

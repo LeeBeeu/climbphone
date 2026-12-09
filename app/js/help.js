@@ -80,6 +80,7 @@ const SECTIONS = [
         <li><strong>📋 Wklej plan z tekstu</strong> (na dole listy planów): plan przygotowany np. w czacie z Claude – z tygodniami, fazami i notatkami. Ściągawka formatu jest na tym ekranie; możesz poprosić Claude, żeby przepisał plan według niej.</li>
         <li><strong>⧉ Kopiuj poprzedni tydzień</strong> – gdy kolejny tydzień ma wyglądać podobnie.</li>
         <li><strong>Trening w 📓 Dzienniku z datą w przyszłości</strong> to trening zaplanowany (📅): nie liczy się do statystyk. Cały dzień z planu dodasz polem „📋 Dodaj dzień z planu” – pokazuje dni z tygodnia, w którym wypada data treningu, więc najpierw ustaw datę. Odhaczenie takich pozycji w dzienniku odhacza je też w planie tygodnia (a usunięcie wpisu – odznacza). Po treningu odhaczasz ćwiczenia prosto na liście albo w edycji; wpis z przeszłą datą i nieodhaczonymi ćwiczeniami ma znaczek „do odhaczenia”. Jeśli treningu nie było – usuń wpis 🗑️.</li>
+        <li><strong>Zwisy, próby i MoonBoard w ramach treningu:</strong> dodaj do treningu pozycję z grupy „⏱ Zapisze się samo” (albo zwisy z biblioteki). Dziś obok niej jest przycisk ▶ Timer – po zapisie w timerze sesja dołączy się do treningu i odhaczy tę pozycję. Sesję zapisaną osobno dołączysz przyciskiem 🔗 przy niej; „Odłącz” cofa to.</li>
       </ul>
       <h3>Rozsądny tydzień amatora</h3>
       <ul>

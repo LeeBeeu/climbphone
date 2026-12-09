@@ -1,6 +1,7 @@
 // Ekran „Próby na ścianie” (tryb prób wspinaczkowych, Etap 2): „Start próby” → przejście / odpadnięcie →
 // odpoczynek liczony do następnej próby. Do ARC, 4×4, boulderów i dróg. Zapis do dziennika z listą prób.
 // Obliczenia: attempts-calc.js. Stan sesji jest zapisywany na bieżąco, więc przeżyje zamknięcie aplikacji.
+import { autoAttach } from './journal-calc.js';
 import { update, uid } from './store.js';
 import { esc, toast, today } from './ui.js';
 import { MODES, modeById, fmtClock, attemptsSummary, summaryText, sessionMinutes } from './attempts-calc.js';
@@ -183,15 +184,20 @@ export function renderAttempts(view) {
     view.querySelector('#attSave').addEventListener('click', () => {
       const rpe = Number(view.querySelector('#attRpe').value) || null;
       const note = view.querySelector('#attNote').value.trim();
-      update((st) => st.sessions.push({
-        id: uid(), created: Date.now(), date: today(), type: modeById(s.mode).type,
-        duration: sessionMinutes(s.startedAt, s.endedAt), rpe,
-        notes: [summaryText(s.attempts, s.mode), note].filter(Boolean).join('\n'),
-        attempt_mode: s.mode, attempts: s.attempts,
-      }));
+      let joined = null;
+      update((st) => {
+        const id = uid();
+        st.sessions.push({
+          id, created: Date.now(), date: today(), type: modeById(s.mode).type,
+          duration: sessionMinutes(s.startedAt, s.endedAt), rpe,
+          notes: [summaryText(s.attempts, s.mode), note].filter(Boolean).join('\n'),
+          attempt_mode: s.mode, attempts: s.attempts,
+        });
+        joined = autoAttach(st, id, 'proby'); // zaplanowany trening z pozycją „Próby” – odhacza się sam
+      });
       clear();
       s = null;
-      toast('Zapisano sesję w dzienniku');
+      toast(joined ? `Zapisano i odhaczono w treningu „${joined.type}”` : 'Zapisano sesję w dzienniku');
       render();
     });
     view.querySelector('#attDrop').addEventListener('click', () => {

@@ -14,7 +14,10 @@ const STATUS_TEXT = { planned: 'zaplanowany', done: 'zrobiony', partial: 'częś
 import { findExercise, journalExerciseFrom, allExercises } from './library-calc.js';
 import { planSources, journalFromPlan } from './session-calc.js';
 import { SETS as PHYSIO_SETS, setById as physioSet } from './physio-data.js';
-import { ascentsByDate, ascentsSummary } from './journal-calc.js';
+import {
+  ascentsByDate, ascentsSummary, topSessions, partsOf, TOOLS, itemTool, sessionTool, attachTargets, openItemsFor,
+  attachSession, detachSession,
+} from './journal-calc.js';
 import { gradeIndex } from './grades.js';
 
 // Przejścia z logbooka przy treningu z tego samego dnia (jedna linia na dzień, przy najnowszym treningu).
@@ -32,7 +35,7 @@ function hangLoadHtml(l) {
 // Ćwiczenia poza timerem: „💪 Podciąganie: 2×5 +20 kg, 1×4 +20 kg · 125% MC”.
 // Ćwiczenia i pozycje bez serii we wpisie. Gdy coś czeka na odhaczenie (albo trening jest zaplanowany),
 // każda linia ma pole do odhaczenia prosto z listy.
-function exercisesHtml(s, checkable) {
+function exercisesHtml(s, checkable, parts = []) {
   const box = (kind, i, done) => (checkable
     ? `<input type="checkbox" class="jl-check" data-tick="${s.id}|${kind}|${i}" ${done ? 'checked' : ''} aria-label="Zrobione">` : '');
   const exLine = (x, i) => {
@@ -43,14 +46,30 @@ function exercisesHtml(s, checkable) {
   const itLine = (x, i) => {
     const line = `<label class="item-sub jl-line ${x.done === false ? 'open' : ''}">${box('it', i, x.done !== false)}<span>${checkable ? '' : (x.done === false ? '○ ' : '✓ ')}${esc(x.text)}</span></label>`;
     // Zestaw fizjo do zrobienia: od razu „Ćwicz ze mną” (po skończeniu odhaczy się sam).
-    return x.physio && x.done === false && physioSet(x.physio)
-      ? `<div class="jl-row">${line}<a class="btn small" href="#/fizjo?zestaw=${esc(x.physio)}&cw=1">▶ Ćwicz</a></div>` : line;
+    if (x.physio && x.done === false && physioSet(x.physio)) {
+      return `<div class="jl-row">${line}<a class="btn small" href="#/fizjo?zestaw=${esc(x.physio)}&cw=1">▶ Ćwicz</a></div>`;
+    }
+    // Sesja dołączona (timer, próby…) pod swoją pozycją.
+    const part = x.part && parts.find((c) => c.id === x.part);
+    if (part) return line + partHtml(part);
+    // Pozycja czeka na sesję z narzędzia (dziś): od razu przycisk, zapis z timera odhaczy ją sam.
+    const tool = x.done === false && s.date === today() ? itemTool(x) : null;
+    return tool ? `<div class="jl-row">${line}<a class="btn small" href="${TOOLS[tool].href}">${TOOLS[tool].button}</a></div>` : line;
   };
+  const linked = new Set((s.items || []).map((x) => x.part).filter(Boolean));
   return entryOrder(s.exercises, s.items)
-    .map((e) => (e.kind === 'ex' ? exLine(s.exercises[e.i], e.i) : itLine(s.items[e.i], e.i))).join('');
+    .map((e) => (e.kind === 'ex' ? exLine(s.exercises[e.i], e.i) : itLine(s.items[e.i], e.i))).join('')
+    + parts.filter((c) => !linked.has(c.id)).map(partHtml).join('');
 }
 
 const kgText = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+
+// Sesja dołączona do treningu: „↳ Chwytotablica · 14 min – Max Hangs: 5×1 +10 kg … Odłącz”.
+function partHtml(c) {
+  const detail = c.hang_sets?.length ? `${c.preset_name ? `${c.preset_name}: ` : ''}${fmtSets(c.hang_sets)}` : (c.notes || '').split('\n')[0];
+  return `<div class="item-sub part-sub">↳ ${esc(c.type || 'Trening')} · ${fmtMinutes(Number(c.duration) || 0)}${detail ? ` – ${esc(detail)}` : ''}
+    <button type="button" class="link" data-detach="${esc(c.id)}">Odłącz</button></div>${hangLoadHtml(c.hang_load)}`;
+}
 
 // Masa ciała w dniu treningu (MC-50): trend z zakładki Waga, a bez pomiarów – masa wpisana w timerze.
 function bodyWeightAt(date) {
@@ -84,6 +103,8 @@ let calScope = 'month';
 let cal = { year: Number(today().slice(0, 4)), month: Number(today().slice(5, 7)) };
 let calWeek = weekKeyOf(today());
 let selDay = null;
+let attachFor = null;    // id sesji, dla której otwarto „Dołącz do treningu”
+let attachTarget = null; // wybrany trening docelowy
 let physioCta = null; // id treningu zapisanego przed chwilą – pod nim propozycja ćwiczeń fizjo
 
 // Kolor rodzaju treningu w kalendarzu (kolejność jak SESSION_TYPES; własne rodzaje – szary).
@@ -152,6 +173,7 @@ function formHtml(s) {
           <option value="">+ Dodaj ćwiczenie…</option>
           ${pickerGroups.map((g) => `<optgroup label="${esc(g.label)}">${g.options.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</optgroup>`).join('')}
           <option value="__new">Inne ćwiczenie…</option>
+          <optgroup label="⏱ Zapisze się samo (sesja dołączy się do treningu)">${Object.entries(TOOLS).map(([k, t]) => `<option value="tool:${k}">${esc(t.label)}</option>`).join('')}</optgroup>
           <optgroup label="🩺 Fizjo (zestaw jako punkt treningu)">${PHYSIO_SETS.map((p) => `<option value="physio:${p.id}">${p.icon} ${esc(p.name)}</option>`).join('')}</optgroup>
         </select>
       </label>
@@ -214,7 +236,30 @@ function itemRowHtml(x, i, moves) {
   </div></div>`;
 }
 
-function listHtml(sessions) {
+// Panel „Dołącz do treningu” pod sesją zapisaną osobno (np. z timera).
+function attachPanelHtml(s, all) {
+  // Najpierw treningi z pozycją pasującą do sesji (np. „Max zwisy” dla timera), potem z dowolną listą.
+  const tool = sessionTool(s);
+  const rank = (x) => openItemsFor(x, tool).filter((o) => o.fits).length * 100 + (x.items?.length || 0);
+  const targets = attachTargets(all, s).sort((a, b) => rank(b) - rank(a));
+  const t =targets.find((x) => x.id === attachTarget) || targets[0];
+  if (!t) return '';
+  const items = openItemsFor(t, sessionTool(s));
+  const pre = items.find((x) => x.fits)?.i;
+  return `<div class="attach-box">
+    <p><strong>🔗 Dołącz do treningu</strong> <span class="muted">– będzie jego częścią, a pozycja się odhaczy</span></p>
+    ${targets.length > 1 ? `<label class="field"><span>Trening</span><select data-att="target">${targets.map((x) => `<option value="${esc(x.id)}" ${x.id === t.id ? 'selected' : ''}>${esc(x.type)} · ${fmtMinutes(Number(x.duration) || 0)}</option>`).join('')}</select></label>`
+      : `<p class="muted">${esc(t.type)} · ${fmtDate(t.date)}</p>`}
+    <label class="field"><span>Odhacz pozycję</span><select data-att="item">
+      ${items.map((o) => `<option value="${o.i}" ${o.i === pre ? 'selected' : ''}>${esc(o.text)}</option>`).join('')}
+      <option value="" ${pre == null ? 'selected' : ''}>＋ Dopisz jako nową pozycję</option></select></label>
+    <div class="row"><button type="button" class="btn small primary" data-att="ok" data-target="${esc(t.id)}">Dołącz</button>
+      <button type="button" class="btn small ghost" data-att="cancel">Anuluj</button></div>
+  </div>`;
+}
+
+function listHtml(all) {
+  const sessions = topSessions(all).sort(byNewest);
   const todayKey = today();
   if (!sessions.length) {
     return '<div class="empty">Brak zapisanych treningów.<br>Dodaj pierwszy albo zapisz sesję z timera.</div>';
@@ -244,15 +289,17 @@ function listHtml(sessions) {
           <div class="item-sub">${fmtDate(s.date)} · ${fmtMinutes(Number(s.duration) || 0)}${s.rpe ? ` · RPE ${s.rpe}` : ''}</div>
           ${hangLoadHtml(s.hang_load)}
           ${s.hang_sets?.length ? `<div class="item-sub">Serie: ${esc(fmtSets(s.hang_sets))}</div>` : ''}
-          ${exercisesHtml(s, checkable)}
+          ${exercisesHtml(s, checkable, partsOf(all, s.id))}
           ${ascentsLine(asc)}
           ${s.notes ? `<div class="item-notes">${esc(s.notes)}</div>` : ''}
         </div>
         <div class="item-actions">
+          ${attachTargets(all, s).length ? `<button class="icon" data-attach="${s.id}" aria-label="Dołącz do innego treningu" title="Dołącz do innego treningu">🔗</button>` : ''}
           ${!planned && s.date === todayKey ? '<a class="icon" href="#/fizjo" aria-label="Fizjo po treningu" title="Fizjo po treningu">🩺</a>' : ''}
           <button class="icon" data-edit="${s.id}" aria-label="Edytuj">✏️</button>
           <button class="icon" data-del="${s.id}" aria-label="Usuń">🗑️</button>
         </div>
+        ${attachFor === s.id ? attachPanelHtml(s, all) : ''}
       </li>`;
   }
   return `${html}</ul>`;
@@ -270,7 +317,7 @@ function physioCtaHtml() {
 export function renderJournal(view) {
   function render() {
     const { sessions } = getState();
-    const done = performedSessions(sessions, today()); // bez zaplanowanych
+    const done = performedSessions(topSessions(sessions), today()); // bez zaplanowanych i dołączonych
     const weekStart = startOfWeek();
     const week = done.filter((s) => parseDate(s.date) >= weekStart);
     const month = done.filter((s) => s.date.startsWith(today().slice(0, 7)));
@@ -290,7 +337,7 @@ export function renderJournal(view) {
         <button data-m="list" class="${jmode === 'list' ? 'active' : ''}">📋 Lista</button>
         <button data-m="calendar" class="${jmode === 'calendar' ? 'active' : ''}">📅 Kalendarz</button>
       </div>
-      ${jmode === 'calendar' ? calendarHtml(sessions) : listHtml([...sessions].sort(byNewest))}`;
+      ${jmode === 'calendar' ? calendarHtml(sessions) : listHtml(sessions)}`;
 
     view.querySelectorAll('#jmode button').forEach((b) => b.addEventListener('click', () => { jmode = b.dataset.m; render(); }));
     bindCalendar();
@@ -350,6 +397,34 @@ export function renderJournal(view) {
       });
       render();
     }));
+    // Dołączanie sesji zapisanej osobno (timer, próby…) do treningu z tego dnia.
+    view.querySelectorAll('[data-attach]').forEach((b) => b.addEventListener('click', () => {
+      attachFor = attachFor === b.dataset.attach ? null : b.dataset.attach;
+      attachTarget = null;
+      render();
+    }));
+    view.querySelector('[data-att="target"]')?.addEventListener('change', (e) => { attachTarget = e.target.value; render(); });
+    view.querySelector('[data-att="cancel"]')?.addEventListener('click', () => { attachFor = null; render(); });
+    view.querySelector('[data-att="ok"]')?.addEventListener('click', (e) => {
+      const idx = view.querySelector('[data-att="item"]').value;
+      const childId = attachFor;
+      update((s) => {
+        const r = attachSession(s.sessions, childId, e.target.dataset.target, idx === '' ? null : Number(idx));
+        if (r) syncPlanChecks(s.planChecks, r.prev, r.parent);
+      });
+      attachFor = null;
+      toast('Dołączono do treningu');
+      render();
+    });
+    view.querySelectorAll('[data-detach]').forEach((b) => b.addEventListener('click', (e) => {
+      e.preventDefault();
+      update((s) => {
+        const r = detachSession(s.sessions, b.dataset.detach);
+        if (r) syncPlanChecks(s.planChecks, r.prev, r.parent);
+      });
+      toast('Odłączono – sesja wróciła na listę jako osobny trening');
+      render();
+    }));
     view.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => {
       openForm(b.dataset.edit);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -360,6 +435,7 @@ export function renderJournal(view) {
         // Usunięty wpis odznacza swoje pozycje w planie tygodnia (np. trening, którego nie było).
         syncPlanChecks(s.planChecks, s.sessions.find((x) => x.id === b.dataset.del), null);
         s.sessions = s.sessions.filter((x) => x.id !== b.dataset.del);
+        for (const x of s.sessions) if (x.partOf === b.dataset.del) delete x.partOf; // dołączone wracają na listę
       });
       render();
     }));
@@ -427,6 +503,14 @@ export function renderJournal(view) {
       let name;
       let bodyweight;
       let libSets = null; // domyślne serie z biblioteki, gdy ćwiczenia nie było jeszcze w dzienniku
+      if (val.startsWith('tool:')) {
+        // Pozycja czekająca na sesję z timera / prób / MoonBoard – po zapisie tam odhaczy się sama.
+        const tool = val.slice(5);
+        if (!TOOLS[tool]) return;
+        if (draftItems.some((x) => x.tool === tool)) return toast('Ta pozycja już jest na liście');
+        draftItems.push({ text: TOOLS[tool].label, done: false, tool, ord: nextOrd(draftEx, draftItems) });
+        return draw();
+      }
       if (val.startsWith('physio:')) {
         // Zestaw fizjo jako punkt treningu: pozycja do odhaczenia z linkiem „Ćwicz ze mną” na liście.
         const set = physioSet(val.slice(7));
@@ -447,7 +531,7 @@ export function renderJournal(view) {
           // Bez serii (timer, czas, na ścianie): dopisujemy linię do notatki.
           const text = `${lib.name} – ${lib.dose}`;
           if (draftItems.some((x) => x.text === text)) return toast('To ćwiczenie jest już na liście');
-          draftItems.push({ text, done: false, ord: nextOrd(draftEx, draftItems) });
+          draftItems.push({ text, done: false, ...(lib.kind === 'timer' ? { tool: 'timer' } : {}), ord: nextOrd(draftEx, draftItems) });
           return draw();
         }
         name = lib.name;
@@ -546,7 +630,7 @@ export function renderJournal(view) {
 
   function calendarHtml(sessions) {
     const st = getState();
-    const byDate = sessionsByDate(sessions);
+    const byDate = sessionsByDate(topSessions(sessions));
     const todayKey = today();
     const statusOf = (week) => weekStatus(planWeekPct(st.plans, st.planChecks, week), week, todayKey);
     const statusDot = (week) => {

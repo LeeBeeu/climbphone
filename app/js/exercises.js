@@ -76,7 +76,10 @@ export function cleanItems(list) {
   const seen = new Set();
   return (list || [])
     .map((x) => ({ text: String(x.text || '').trim(), done: x.done !== false, ...srcOf(x), ...ordOf(x),
-      ...(typeof x.physio === 'string' && x.physio ? { physio: x.physio } : {}) }))
+      ...(typeof x.physio === 'string' && x.physio ? { physio: x.physio } : {}),
+      // Sesja dołączona (timer, próby…) i narzędzie, na które pozycja czeka – zob. journal-calc.js.
+      ...(typeof x.part === 'string' && x.part ? { part: x.part, ...(x.added ? { added: true } : {}) } : {}),
+      ...(typeof x.tool === 'string' && x.tool ? { tool: x.tool } : {}) }))
     .filter((x) => x.text && !seen.has(x.text.toLowerCase()) && seen.add(x.text.toLowerCase()));
 }
 

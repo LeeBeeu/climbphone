@@ -874,3 +874,10 @@ a.icon { text-decoration: none; display: inline-grid; place-items: center; }
 .today-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .today-chips .chip, .chip-done { cursor: default; font-size: 13px; padding: 4px 10px; }
 .chip-done { color: var(--ok); border-color: var(--ok); }
+
+/* Dziennik: sesja dołączona do treningu i panel „Dołącz do treningu” */
+.part-sub { padding-left: 1.4rem; }
+.part-sub .link { margin-left: 0.3rem; }
+.item:has(.attach-box) { flex-wrap: wrap; }
+.attach-box { flex-basis: 100%; margin-top: 0.5rem; padding: 0.6rem; border: 1px dashed var(--border); border-radius: 10px; display: grid; gap: 0.4rem; }
+.attach-box p { margin: 0; }

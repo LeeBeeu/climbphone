@@ -1,6 +1,7 @@
 // Ekran „Sesja MoonBoard”: po sesji wpisujesz po kolei problemy (nazwa, wycena, flash / przejście / projekt, próby),
 // a „Zapisz sesję” dodaje je do Przejść i jeden trening do Dziennika. Szkic zapisuje się na bieżąco.
 // Obliczenia: moonboard-calc.js.
+import { autoAttach } from './journal-calc.js';
 import { getState, update, uid } from './store.js';
 import { esc, toast, today, plural } from './ui.js';
 import { SYSTEMS } from './grades.js';
@@ -156,13 +157,16 @@ export function renderMoonboard(view) {
       const session = sessionFromDraft(d, { duration: dur, rpe: $('#mbRpe').value, note: $('#mbNote').value, gradeOrder: grades });
       const now = Date.now();
       const ascents = ascentsFromSession(d, getState().ascents);
+      let joined = null;
       update((s) => {
         ascents.forEach((a, i) => s.ascents.push({ id: uid(), created: now + i, ...a }));
-        s.sessions.push({ id: uid(), created: now, ...session });
+        const id = uid();
+        s.sessions.push({ id, created: now, ...session });
+        joined = autoAttach(s, id, 'moonboard'); // zaplanowany trening z pozycją MoonBoard – odhacza się sam
       });
       clearDraft();
       saved = { ascents, session };
-      toast('Zapisano sesję');
+      toast(joined ? `Zapisano i odhaczono w treningu „${joined.type}”` : 'Zapisano sesję');
       render();
     });
     $('#mbDrop')?.addEventListener('click', () => {
