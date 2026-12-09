@@ -4,6 +4,7 @@
 import { getState, update, uid } from './store.js';
 import { btSupported, getScale, watchScale, rememberedInfo, NO_WATCH_TEXT } from './scale-bt-read.js';
 import { buildSeries, validateWeight, toLocalISO } from './weight-calc.js';
+import { bodyFat } from './body-fat-calc.js';
 
 const fmt = (x) => x.toFixed(1).replace('.', ',');
 const trendNow = () => {
@@ -22,22 +23,26 @@ export function createWeigher({ onStatus, onValue, canSave = () => true, onChang
   let stop = null;
   let timer = null;
   let lastSaved = null; // waga powtarza wynik końcowy kilka razy – zapisujemy raz
+  let pendingFat = null; // { id, kg } – zapisany pomiar czeka na ramkę impedancji
   const status = (text, undoId) => onStatus(text ? { text, undoId } : null);
 
   function end() {
     stop?.();
     stop = null;
+    pendingFat = null;
     clearTimeout(timer);
   }
 
+  /** Zapisuje pomiar; zwraca id wpisu albo null (nie zapisano). */
   function save(value) {
     onValue?.(value);
     navigator.vibrate?.(80);
-    if (!canSave()) return status(`✔ Odczytano ${fmt(value)} kg – sprawdź i zapisz.`);
-    if (lastSaved && lastSaved.kg === value && Date.now() - lastSaved.at < 5 * 60_000) return;
+    if (!canSave()) { status(`✔ Odczytano ${fmt(value)} kg – sprawdź i zapisz.`); return null; }
+    if (lastSaved && lastSaved.kg === value && Date.now() - lastSaved.at < 5 * 60_000) return null;
     const check = validateWeight(value, trendNow());
     if (check.error || check.warning) {
-      return status(`Odczytano ${fmt(value)} kg – daleko od trendu, nie zapisałem. Jeśli to Twój pomiar, wpisz go ręcznie w Postępy → Waga.`);
+      status(`Odczytano ${fmt(value)} kg – daleko od trendu, nie zapisałem. Jeśli to Twój pomiar, wpisz go ręcznie w Postępy → Waga.`);
+      return null;
     }
     const now = toLocalISO(new Date());
     const id = uid();
@@ -45,7 +50,24 @@ export function createWeigher({ onStatus, onValue, canSave = () => true, onChang
       id, measured_at: now, weight_kg: value, body_fat_pct: null, note: '', source: 'bluetooth', created_at: now, updated_at: now,
     }));
     lastSaved = { kg: value, at: Date.now() };
-    status(`✔ Zapisano ${fmt(value)} kg z wagi.`, id);
+    status(getState().settings.height_cm
+      ? `✔ Zapisano ${fmt(value)} kg z wagi. Stój chwilę – mierzę tłuszcz…`
+      : `✔ Zapisano ${fmt(value)} kg z wagi. Wpisz wzrost w Ustawieniach → Profil, a policzę też % tłuszczu.`, id);
+    onChange?.();
+    return id;
+  }
+
+  // Ramka impedancji przychodzi 1–2 s po wyniku końcowym: dopisujemy % tłuszczu do zapisanego pomiaru.
+  function addFat(ohm) {
+    const p = pendingFat;
+    end();
+    const r = bodyFat({ kg: p.kg, ohm, heightCm: getState().settings.height_cm });
+    if (!r) { status(`✔ Zapisano ${fmt(p.kg)} kg z wagi.`, p.id); return; }
+    update((s) => {
+      const e = s.weightEntries.find((x) => x.id === p.id);
+      if (e) { e.body_fat_pct = r.fatPct; e.updated_at = toLocalISO(new Date()); }
+    });
+    status(`✔ Zapisano ${fmt(p.kg)} kg · tłuszcz ${fmt(r.fatPct)} %`, p.id);
     onChange?.();
   }
 
@@ -63,10 +85,19 @@ export function createWeigher({ onStatus, onValue, canSave = () => true, onChang
     try {
       stop = await watchScale(device, {
         onReading: ({ kg, final }) => {
+          if (pendingFat) return; // po wyniku końcowym czekamy już tylko na impedancję
           if (!final) { onValue?.(kg); return status(`⏳ ${fmt(kg)} kg…`); }
-          end();
-          save(kg);
+          const id = save(kg);
+          if (!id || !getState().settings.height_cm) { end(); return; }
+          clearTimeout(timer);
+          pendingFat = { id, kg };
+          timer = setTimeout(() => { // bez impedancji (np. w skarpetach) – zostaje sama masa
+            const p = pendingFat;
+            end();
+            if (p) status(`✔ Zapisano ${fmt(p.kg)} kg z wagi (bez % tłuszczu – stań boso).`, p.id);
+          }, 8000);
         },
+        onImpedance: ({ ohm }) => { if (pendingFat) addFat(ohm); },
       });
       status(auto ? '📶 Czekam na wagę – stań na niej.' : 'Stań na wadze…');
       timer = setTimeout(() => {
@@ -79,6 +110,7 @@ export function createWeigher({ onStatus, onValue, canSave = () => true, onChang
   }
 
   function undo(id) {
+    if (pendingFat?.id === id) end();
     update((s) => { s.weightEntries = s.weightEntries.filter((x) => x.id !== id); });
     lastSaved = null;
     status('Cofnięto zapis z wagi.');

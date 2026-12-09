@@ -21,6 +21,7 @@ function profileHtml(st) {
           <input type="number" id="heightCm" inputmode="numeric" min="100" max="250" value="${h ?? ''}" placeholder="np. 178"></label>
         <div class="field"><span>Masa ciała (trend)</span><strong class="big-val">${bw ? `${String(bw.kg).replace('.', ',')} kg` : '–'}</strong></div>
       </div>
+      <p class="muted">Wzrost służy też do liczenia % tłuszczu przy ważeniu na wadze Bluetooth (stań boso).</p>
       ${b ? `<p class="muted">BMI: <strong>${String(b).replace('.', ',')}</strong> – u wspinaczy z dużą masą mięśni mało miarodajne.</p>` : ''}
       <label class="check"><input type="checkbox" id="showBmi" ${st.settings.show_bmi ? 'checked' : ''}><span>Pokazuj BMI w statystykach wagi</span></label>
       <a class="btn ghost" href="#/rekordy">🏆 Rekordy wycen</a>

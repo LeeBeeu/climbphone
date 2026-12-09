@@ -20,6 +20,7 @@ const ASSETS = [
   'js/scale-bt-calc.js',
   'js/scale-bt-read.js',
   'js/scale-weigher.js',
+  'js/body-fat-calc.js',
   'js/today.js',
   'js/today-calc.js',
   'js/records.js',

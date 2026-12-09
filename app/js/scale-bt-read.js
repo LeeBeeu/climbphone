@@ -22,10 +22,10 @@ export async function chooseDevice({ filters, optionalServices = [] } = {}) {
 }
 
 /**
- * Nasłuch reklam wagi: onReading({ kg, final }) dla każdej nowej wartości, onRaw(companyId, bytes) dla każdego
- * pakietu danych producenta. Zwraca funkcję zatrzymującą. Rzuca błąd 'NO_WATCH', gdy przeglądarka nie ma nasłuchu.
+ * Nasłuch reklam wagi: onReading({ kg, final }) dla każdej nowej wartości, onImpedance({ ohm }) dla ramki impedancji,
+ * onRaw(companyId, bytes) dla każdego pakietu danych producenta. Zwraca funkcję zatrzymującą. Rzuca błąd 'NO_WATCH', gdy przeglądarka nie ma nasłuchu.
  */
-export async function watchScale(device, { onReading, onRaw }) {
+export async function watchScale(device, { onReading, onRaw, onImpedance }) {
   if (!device.watchAdvertisements) throw Object.assign(new Error('NO_WATCH'), { name: 'NO_WATCH' });
   const abort = new AbortController();
   let last = '';
@@ -34,6 +34,7 @@ export async function watchScale(device, { onReading, onRaw }) {
       const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
       onRaw?.(company, bytes);
       const r = decodeAaa(company, bytes);
+      if (r?.kind === 'impedance') { onImpedance?.(r); return; } // przychodzi 1–2 s po wyniku końcowym
       if (r?.kind !== 'weight' || !r.kg) return;
       const key = `${r.kg}|${r.final}`;
       if (key === last) return;

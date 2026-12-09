@@ -21,7 +21,8 @@ function weightCardHtml(st, msg) {
   const last = todays.at(-1);
   const trend = st.weightEntries.length ? buildSeries(st.weightEntries, st.settings).at(-1)?.trend : null;
   const line = last
-    ? `<span class="today-big">${kg(last.weight_kg)} kg</span> <span class="muted">dziś o ${String(last.measured_at).slice(11, 16)}${
+    ? `<span class="today-big">${kg(last.weight_kg)} kg</span>${
+      last.body_fat_pct == null ? '' : ` <span class="tag">${kg(last.body_fat_pct)} % tł.</span>`} <span class="muted">dziś o ${String(last.measured_at).slice(11, 16)}${
       todays.length > 1 ? ` · ${todays.length} pomiary` : ''}</span>`
     : `<span class="muted">Dziś jeszcze bez pomiaru${trend ? ` · trend ${kg(trend)} kg` : ''}</span>`;
   return `
