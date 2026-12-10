@@ -11,8 +11,9 @@ import {
 import { bmi } from './profile-calc.js';
 import { btSupported, rememberedInfo, forgetDevice } from './scale-bt-read.js';
 import { createWeigher, weighMsgHtml } from './scale-weigher.js';
+import { METRICS, metricEntries, hasFat, nearestPoint, rangeSummary } from './weight-chart-calc.js';
 
-const RANGES = [['14', '2 tyg.'], ['90', '3 mies.'], ['365', 'Rok'], ['all', 'Całość']];
+const RANGES = [['14', '2 tyg.'], ['30', 'Mies.'], ['90', '3 mies.'], ['365', 'Rok'], ['all', 'Całość']];
 const STATUS = {
   on_pace: ['w zakresie', 'ok'],
   too_fast: ['za szybko', 'warn'],
@@ -33,6 +34,9 @@ let editingId = null;
 let goalFormOpen = false;
 let pendingImport = null;
 let strengthPreset = null; // protokół na wykresie siły względnej
+let metric = 'weight';     // wskaźnik na wykresie (METRICS)
+let selDay = null;         // dzień wskazany palcem na wykresie
+let geo = null;            // geometria ostatnio narysowanego wykresu – do przeliczenia dotknięcia na dzień
 
 const kg = (v, digits = 1) => (v === null || v === undefined ? '–' : v.toFixed(digits).replace('.', ','));
 const signedKg = (v, digits = 1) =>
@@ -76,6 +80,11 @@ function computeModel() {
     periods: st.weightPeriods,
     maint: goal ? maintenance(series, goal) : null,
     bmi: st.settings.show_bmi && last ? bmi(last.trend, st.settings.height_cm) : null,
+    hasFat: hasFat(entries),
+    // Serie wskaźników tłuszczu – liczone tylko, gdy są pomiary z % tłuszczu (trend tą samą metodą co waga).
+    metrics: hasFat(entries)
+      ? Object.fromEntries(Object.keys(METRICS).map((k) => [k, k === 'weight' ? series : W.buildSeries(metricEntries(entries, k), st.settings)]))
+      : { weight: series },
   };
 }
 
@@ -299,38 +308,45 @@ function xTicks(start, end, maxTicks) {
 
 function drawChart(el, m) {
   const width = Math.max(260, el.clientWidth);
-  const height = 230;
-  const pad = { l: 38, r: 10, t: 12, b: 24 };
-  if (!m.series.length) {
-    el.innerHTML = '<div class="empty">Brak pomiarów do pokazania.</div>';
-    return;
+  const height = 260;
+  const pad = { l: 40, r: 12, t: 14, b: 24 };
+  const isW = metric === 'weight';
+  const unit = METRICS[metric].unit;
+  const series = m.metrics[metric] || [];
+  if (!series.length) {
+    el.innerHTML = `<div class="empty">${isW ? 'Brak pomiarów do pokazania.' : 'Brak pomiarów z % tłuszczu.'}</div>`;
+    geo = null;
+    return null;
   }
 
   const { start, end } = chartWindow(m);
   // Ładujemy tylko widoczne dane (MC-31) plus po jednym punkcie za krawędziami, żeby linia trendu była ciągła.
-  let first = m.series.findIndex((p) => p.day >= start);
-  if (first === -1) first = m.series.length;
-  let after = m.series.findIndex((p) => p.day > end);
-  after = after === -1 ? m.series.length : after + 1;
-  const trendPts = m.series.slice(Math.max(0, first - 1), after);
+  let first = series.findIndex((p) => p.day >= start);
+  if (first === -1) first = series.length;
+  let after = series.findIndex((p) => p.day > end);
+  after = after === -1 ? series.length : after + 1;
+  const trendPts = series.slice(Math.max(0, first - 1), after);
   const dots = trendPts.filter((p) => p.day >= start && p.day <= end);
-  const f = m.forecast?.status === 'date' ? m.forecast : null;
+  const f = isW && m.forecast?.status === 'date' ? m.forecast : null;
+  const goal = isW ? m.goal : null;
 
   const ys = [...dots.map((p) => p.value), ...trendPts.map((p) => p.trend)];
-  if (m.goal) ys.push(m.goal.target_min_kg, m.goal.target_max_kg);
-  if (!ys.length) ys.push(m.last.trend);
+  if (goal) ys.push(goal.target_min_kg, goal.target_max_kg);
+  if (!ys.length) ys.push(series.at(-1).trend);
   let lo = Math.min(...ys) - 0.3;
   let hi = Math.max(...ys) + 0.3;
-  const step = NICE.find((s) => (hi - lo) / s <= 5) || 20;
+  const step = NICE.find((x) => (hi - lo) / x <= 5) || 20;
   lo = Math.floor(lo / step) * step;
   hi = Math.ceil(hi / step) * step;
 
   const X = (d) => pad.l + ((d - start) / (end - start)) * (width - pad.l - pad.r);
   const Y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * (height - pad.t - pad.b);
   const today = W.dayNumber(m.today);
+  const bottom = height - pad.b;
 
   let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img"
-    aria-label="Wykres wagi i trendu"><defs><clipPath id="plot"><rect x="${pad.l}" y="0" width="${width - pad.l - pad.r}" height="${height}"/></clipPath></defs>`;
+    aria-label="Wykres: ${esc(METRICS[metric].label)} i trend"><defs><clipPath id="plot"><rect x="${pad.l}" y="0" width="${width - pad.l - pad.r}" height="${height}"/></clipPath>
+    <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="ch-fill-top"/><stop offset="1" class="ch-fill-bottom"/></linearGradient></defs>`;
   for (let v = lo; v <= hi + 1e-9; v += step) {
     svg += `<line class="ch-grid" x1="${pad.l}" x2="${width - pad.r}" y1="${Y(v)}" y2="${Y(v)}"/>
       <text class="ch-label" x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end">${kg(v, step < 1 ? 1 : 0)}</text>`;
@@ -339,9 +355,9 @@ function drawChart(el, m) {
     svg += `<text class="ch-label" x="${X(d)}" y="${height - 6}" text-anchor="middle">${label}</text>`;
   }
   svg += '<g clip-path="url(#plot)">';
-  if (m.goal) {
+  if (goal) {
     svg += `<rect class="ch-goal" x="${pad.l}" width="${width - pad.l - pad.r}"
-      y="${Y(m.goal.target_max_kg)}" height="${Y(m.goal.target_min_kg) - Y(m.goal.target_max_kg)}"/>`;
+      y="${Y(goal.target_max_kg)}" height="${Y(goal.target_min_kg) - Y(goal.target_max_kg)}"/>`;
   }
   // Okresy (MC-41): pasy na całą wysokość z nazwą u góry.
   for (const p of periodsInWindow(m.periods, start, end, m.today)) {
@@ -351,16 +367,58 @@ function drawChart(el, m) {
       <text class="ch-period-label" x="${x1 + 3}" y="${pad.t + 10}">${esc(p.name)}</text>`;
   }
   if (today >= start && today <= end) {
-    svg += `<line class="ch-today" x1="${X(today)}" x2="${X(today)}" y1="${pad.t}" y2="${height - pad.b}"/>`;
+    svg += `<line class="ch-today" x1="${X(today)}" x2="${X(today)}" y1="${pad.t}" y2="${bottom}"/>`;
   }
-  svg += dots.map((p) => `<circle class="ch-dot" cx="${X(p.day)}" cy="${Y(p.value)}" r="2.6"/>`).join('');
+  // Pole pod linią trendu (jak w Fitdays) – łatwiej zobaczyć kierunek.
+  if (trendPts.length > 1) {
+    svg += `<path class="ch-area" d="M${X(trendPts[0].day)},${bottom} ${trendPts.map((p) => `L${X(p.day)},${Y(p.trend)}`).join(' ')} L${X(trendPts.at(-1).day)},${bottom} Z"/>`;
+  }
+  // Pomiary z kreską do trendu (jak w Librze): ponad trendem / pod trendem w innym kolorze.
+  // Przy masie beztłuszczowej „więcej” jest dobre – kolory odwrotnie.
+  const good = (p) => (metric === 'lean' ? p.value >= p.trend : p.value <= p.trend);
+  svg += dots.map((p) => `<line class="ch-stem" x1="${X(p.day)}" x2="${X(p.day)}" y1="${Y(p.value)}" y2="${Y(p.trend)}"/>`).join('');
   svg += `<polyline class="ch-trend" points="${trendPts.map((p) => `${X(p.day)},${Y(p.trend)}`).join(' ')}"/>`;
+  svg += dots.map((p) => `<circle class="ch-dot ${good(p) ? 'down' : 'up'}" cx="${X(p.day)}" cy="${Y(p.value)}" r="${dots.length > 120 ? 2.2 : 3.4}"/>`).join('');
   if (f) {
     svg += `<line class="ch-forecast" x1="${X(f.from.day)}" y1="${Y(f.from.trend)}"
       x2="${X(W.dayNumber(f.date))}" y2="${Y(f.target)}"/>`;
   }
+  const sel = selDay !== null ? nearestPoint(series, selDay, start, end) : null;
+  if (sel) {
+    svg += `<line class="ch-sel" x1="${X(sel.day)}" x2="${X(sel.day)}" y1="${pad.t}" y2="${bottom}"/>
+      <circle class="ch-selring" cx="${X(sel.day)}" cy="${Y(sel.value)}" r="6"/>
+      <circle class="ch-seltrend" cx="${X(sel.day)}" cy="${Y(sel.trend)}" r="3.5"/>`;
+  }
   svg += '</g></svg>';
+  geo = { start, end, l: pad.l, w: width - pad.l - pad.r };
   el.innerHTML = svg;
+  return { series, sel, start, end, unit };
+}
+
+// Pod wykresem: wskazany dzień (wartości z pomiarów tego dnia) albo podsumowanie widocznego zakresu.
+function chartInfoHtml(m, info) {
+  if (!info) return '';
+  const { series, sel, start, end, unit } = info;
+  const v = (x) => `${kg(x)}${unit === '%' ? ' %' : ' kg'}`;
+  if (sel) {
+    const day = m.entries.filter((e) => W.dayKey(e.measured_at) === sel.date).sort(byTime);
+    const list = day.map((e) => `${fmtTime(e.measured_at)} <strong>${kg(e.weight_kg)} kg</strong>${
+      e.body_fat_pct == null ? '' : ` · ${kg(e.body_fat_pct)} % tł.`}`).join('<br>');
+    return `<div class="ci-head"><strong>${esc(fmtDay(sel.date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))}</strong>
+      <button type="button" class="link" id="selClear">✕</button></div>
+      <div>${esc(METRICS[metric].label)}: <strong>${v(sel.value)}</strong> · trend ${v(sel.trend)}
+        <span class="muted">(${signedKg(sel.value - sel.trend)} od trendu)</span></div>
+      ${list ? `<div class="muted">${list}</div>` : ''}`;
+  }
+  const r = rangeSummary(series, start, end);
+  if (!r) return '<span class="muted">Brak pomiarów w tym zakresie.</span>';
+  return `<div class="ci-stats">
+      <div><span>Zmiana</span><strong class="${r.change === null ? '' : (metric === 'lean' ? r.change >= 0 : r.change <= 0) ? 'ok-txt' : 'bad-txt'}">${r.change === null ? '–' : `${signedKg(r.change)} ${unit === '%' ? 'pp' : 'kg'}`}</strong></div>
+      <div><span>Najmniej</span><strong>${v(r.min)}</strong></div>
+      <div><span>Najwięcej</span><strong>${v(r.max)}</strong></div>
+      <div><span>Pomiary</span><strong>${r.n}</strong></div>
+    </div>
+    <p class="muted small-note">Dotknij wykresu, żeby zobaczyć dzień. Przesuń palcem, żeby przewinąć.</p>`;
 }
 
 // Wykres siły względnej (MC-52): ta sama oś czasu co wykres wagi, żeby oba czytać razem.
@@ -370,7 +428,7 @@ function drawStrength(el, m) {
   if (!el) return;
   const width = Math.max(260, el.clientWidth);
   const height = 150;
-  const pad = { l: 38, r: 10, t: 10, b: 24 };
+  const pad = { l: 40, r: 12, t: 10, b: 24 };
   const { start, end } = chartWindow(m);
   const pts = m.strength;
   const inside = pts.filter((p) => p.day >= start && p.day <= end);
@@ -445,28 +503,36 @@ function strengthHtml(m) {
     <p class="muted legend"><span class="lg-sdot"></span>trening (najwyższy % dnia) <span class="lg-bw"></span>100% = sama masa ciała</p>`;
 }
 
-// Przewijanie wykresu w poziomie palcem lub myszą (MC-30). `redraw` rysuje oba wykresy.
-function bindPan(el, redraw) {
+// Przewijanie wykresu w poziomie palcem lub myszą (MC-30); krótkie dotknięcie wskazuje dzień (onTap).
+function bindPan(el, redraw, onTap) {
   let x0 = null;
   let pan0 = 0;
+  let moved = false;
   let frame = 0;
   el.addEventListener('pointerdown', (e) => {
-    if (range === 'all') return;
     x0 = e.clientX;
     pan0 = panDays;
+    moved = false;
     el.setPointerCapture(e.pointerId);
   });
   el.addEventListener('pointermove', (e) => {
     if (x0 === null) return;
-    const pxPerDay = (el.clientWidth - 48) / Number(range);
+    if (Math.abs(e.clientX - x0) > 6) moved = true;
+    if (!moved || range === 'all') return;
+    const pxPerDay = (el.clientWidth - 52) / Number(range);
     panDays = Math.round(pan0 + (e.clientX - x0) / pxPerDay);
     panDays = Math.max(-Number(range), panDays);
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(redraw);
   });
-  const stop = () => { x0 = null; };
-  el.addEventListener('pointerup', stop);
-  el.addEventListener('pointercancel', stop);
+  el.addEventListener('pointerup', (e) => {
+    if (x0 !== null && !moved && geo) {
+      const r = el.getBoundingClientRect();
+      onTap?.(geo.start + ((e.clientX - r.left - geo.l) / geo.w) * (geo.end - geo.start));
+    }
+    x0 = null;
+  });
+  el.addEventListener('pointercancel', () => { x0 = null; });
 }
 
 // ---------- Cel (MC-20) ----------
@@ -582,12 +648,17 @@ export function renderWeight(view) {
       ${summaryHtml(model)}
       <section class="card">
         <div class="card-head"><h2>Wykres</h2><button class="btn ghost small" id="today">Dziś</button></div>
-        <div class="seg" id="range">
+        ${model.hasFat ? `<div class="seg seg-metric seg-nowrap" id="metric">
+          ${Object.entries(METRICS).map(([k, x]) => `<button data-mt="${k}" class="${metric === k ? 'active' : ''}">${x.short}</button>`).join('')}
+        </div>` : ''}
+        <div class="seg seg-nowrap" id="range">
           ${RANGES.map(([k, label]) => `<button data-r="${k}" class="${range === k ? 'active' : ''}">${label}</button>`).join('')}
         </div>
         <div class="chart" id="chart"></div>
-        <p class="muted legend"><span class="lg-dot"></span>pomiar <span class="lg-trend"></span>trend
-          ${model.goal ? '<span class="lg-goal"></span>cel <span class="lg-fc"></span>prognoza' : ''}</p>
+        <div class="chart-info" id="chartInfo"></div>
+        <p class="muted legend"><span class="lg-dot down"></span>${metric === 'lean' ? 'ponad' : 'pod'} trendem
+          <span class="lg-dot up"></span>${metric === 'lean' ? 'pod' : 'ponad'} trendem <span class="lg-trend"></span>trend
+          ${model.goal && metric === 'weight' ? '<span class="lg-goal"></span>cel <span class="lg-fc"></span>prognoza' : ''}</p>
         ${strengthHtml(model)}
       </section>
       ${statsHtml(model)}
@@ -597,14 +668,21 @@ export function renderWeight(view) {
       ${dataHtml()}`;
     bind();
     drawAll();
-    bindPan(view.querySelector('#chart'), drawAll);
+    const tap = (day) => { selDay = day; drawAll(); };
+    bindPan(view.querySelector('#chart'), drawAll, tap);
     const schart = view.querySelector('#schart');
-    if (schart) bindPan(schart, drawAll);
+    if (schart) bindPan(schart, drawAll, tap);
   }
 
   function drawAll() {
     if (!model) return;
-    drawChart(view.querySelector('#chart'), model);
+    if (metric !== 'weight' && !model.hasFat) metric = 'weight';
+    const info = drawChart(view.querySelector('#chart'), model);
+    const box = view.querySelector('#chartInfo');
+    if (box) {
+      box.innerHTML = chartInfoHtml(model, info);
+      box.querySelector('#selClear')?.addEventListener('click', () => { selDay = null; drawAll(); });
+    }
     drawStrength(view.querySelector('#schart'), model);
   }
 
@@ -679,10 +757,17 @@ export function renderWeight(view) {
     view.querySelectorAll('#range button').forEach((b) => b.addEventListener('click', () => {
       range = b.dataset.r;
       panDays = 0;
+      selDay = null;
+      render();
+    }));
+    view.querySelectorAll('#metric button').forEach((b) => b.addEventListener('click', () => {
+      metric = b.dataset.mt;
+      selDay = null;
       render();
     }));
     $('#today').addEventListener('click', () => {
       panDays = 0;
+      selDay = null;
       drawAll();
     });
     $('#sPreset')?.addEventListener('change', (e) => {

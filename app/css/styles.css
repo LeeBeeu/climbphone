@@ -441,14 +441,30 @@ details[open] summary { margin-bottom: 8px; }
 .info p { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
 .info b { color: var(--text); }
 
-.chart { touch-action: pan-y; user-select: none; cursor: grab; min-height: 230px; }
+.chart { touch-action: pan-y; user-select: none; cursor: grab; min-height: 260px; }
 #schart { min-height: 150px; }
 .chart svg { display: block; }
 .ch-grid { stroke: var(--border); stroke-width: 1; }
 .ch-label { fill: var(--muted); font-size: 11px; font-family: inherit; }
 .ch-goal { fill: var(--ok); opacity: .15; }
 .ch-today { stroke: var(--muted); stroke-dasharray: 3 4; }
-.ch-dot { fill: var(--muted); opacity: .7; }
+.ch-dot { fill: var(--muted); stroke: var(--surface); stroke-width: 1; }
+.ch-dot.up, .lg-dot.up { fill: var(--danger); background: var(--danger); }
+.ch-dot.down, .lg-dot.down { fill: var(--ok); background: var(--ok); }
+.ch-stem { stroke: var(--muted); stroke-width: 1; opacity: .45; }
+.ch-area { fill: url(#trendFill); }
+.ch-fill-top { stop-color: var(--accent); stop-opacity: .28; }
+.ch-fill-bottom { stop-color: var(--accent); stop-opacity: 0; }
+.ch-sel { stroke: var(--text); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
+.ch-selring { fill: none; stroke: var(--text); stroke-width: 2; }
+.ch-seltrend { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; }
+.chart-info { min-height: 3.2em; margin-top: 4px; font-size: .92rem; line-height: 1.45; }
+.chart-info .ci-head { display: flex; justify-content: space-between; align-items: center; }
+.ci-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+.ci-stats span { display: block; color: var(--muted); font-size: .75rem; }
+.ci-stats strong { font-size: 1rem; }
+.ok-txt { color: var(--ok); } .bad-txt { color: var(--danger); }
+.seg-metric button { font-size: .8rem; padding-left: 4px; padding-right: 4px; }
 .ch-trend { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
 .ch-forecast { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; opacity: .8; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12px; }
@@ -881,3 +897,5 @@ a.icon { text-decoration: none; display: inline-grid; place-items: center; }
 .item:has(.attach-box) { flex-wrap: wrap; }
 .attach-box { flex-basis: 100%; margin-top: 0.5rem; padding: 0.6rem; border: 1px dashed var(--border); border-radius: 10px; display: grid; gap: 0.4rem; }
 .attach-box p { margin: 0; }
+
+.seg-nowrap button { white-space: nowrap; padding-left: 2px; padding-right: 2px; }
