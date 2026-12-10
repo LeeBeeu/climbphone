@@ -77,7 +77,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v45 (9.12.2026): sesja zapisana osobno (timer, próby, MoonBoard) jako część treningu. Zostaje osobnym wpisem
+- Wersja v45 (9.12.2026, potwierdzona na telefonie): sesja zapisana osobno (timer, próby, MoonBoard) jako część treningu. Zostaje osobnym wpisem
   z `partOf: idTreningu`; w treningu pozycja `{ text, done: true, part: idSesji }` (`added: true` = dopisana przy dołączaniu).
   `journal-calc.js`: `topSessions` (lista, kalendarz, statystyki Dziennika/Analityki/Dziś liczą tylko główne), `attachSession`/
   `detachSession`, `autoTarget`/`autoAttach` (po zapisie w timerze/próbach/MoonBoard – pozycja z `tool` albo tekst „zwis…”,
