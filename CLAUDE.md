@@ -24,7 +24,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
   `normalize()` uzupełnia brakujące pola domyślnymi. Nowa kolekcja = dopisz ją do `defaults()` w store.js
   **i** do `COLLECTIONS`/`MAPS`/`SINGLES` w `app/js/sync-calc.js`, inaczej nie będzie synchronizowana.
 - Logika obliczeń w czystych modułach `*-calc.js` (bez DOM) z testami; ekrany w modułach bez `-calc`.
-- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 153 testów.
+- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 156 testów.
 - Podgląd: `npm start` (= `node server.cjs`, port 5173); konfiguracja podglądu w `.claude/launch.json`.
 - Biblioteka ćwiczeń (`app/js/library-data.js`, ok. 91 ćwiczeń) – opisy **własnymi słowami**; nie kopiujemy
   treści Crimpd ani innych aplikacji (są chronione, a repozytorium jest publiczne).
@@ -77,6 +77,10 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v46 (10.12.2026): czytelniejszy wykres wagi (wzór Libra/Fitdays). `weight-chart-calc.js`: `METRICS` (waga, % tł.,
+  tł. kg, beztł. kg – trend tą samą `buildSeries` na `metricEntries`), `nearestPoint`, `rangeSummary`. W `weight.js`:
+  kropki z kreską do trendu (zielone pod / czerwone ponad; dla beztł. odwrotnie), pole pod trendem, dotknięcie = dzień
+  (`selDay`, `geo`, `bindPan(el, redraw, onTap)`), pod wykresem podgląd dnia albo podsumowanie zakresu, zakres „Mies.”.
 - Wersja v45 (9.12.2026, potwierdzona na telefonie): sesja zapisana osobno (timer, próby, MoonBoard) jako część treningu. Zostaje osobnym wpisem
   z `partOf: idTreningu`; w treningu pozycja `{ text, done: true, part: idSesji }` (`added: true` = dopisana przy dołączaniu).
   `journal-calc.js`: `topSessions` (lista, kalendarz, statystyki Dziennika/Analityki/Dziś liczą tylko główne), `attachSession`/

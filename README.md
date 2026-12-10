@@ -38,6 +38,7 @@ app/                  ← cała aplikacja (to wgrywasz na hosting)
   js/scale-bt*.js       ← waga Bluetooth AAA002 (Fitdays/Raven): odczyt (-read), dekoder (-calc), ekran testu
   js/scale-weigher.js   ← ważenie z wagi BT z zapisem i „Cofnij” (Dziś i Waga), % tłuszczu z impedancji
   js/body-fat-calc.js   ← % tłuszczu z impedancji wagi (wzór dopasowany do Fitdays)
+  js/weight-chart-calc.js ← wykres wagi: wskaźniki tłuszczu, dzień pod palcem, podsumowanie zakresu
   js/physio*.js         ← Trening → Fizjo: zestawy, animowane rysunki, „Ćwicz ze mną”, przypomnienia
   js/moonboard*.js      ← Trening → MoonBoard: wpis sesji
   js/journal-calc.js    ← przejścia przy treningach w dzienniku
