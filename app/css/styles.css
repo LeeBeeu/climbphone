@@ -927,3 +927,44 @@ body.no-scroll { overflow: hidden; }
   .chart-full .chart, .chart-full .chart-info { grid-column: 1 / -1; }
   .chart-full .seg button { padding-top: 4px; padding-bottom: 4px; }
 }
+
+/* Lista pomiarów wagi (jak w Librze) */
+.wl-years, .wl-months { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: 6px; }
+.wl-years::-webkit-scrollbar, .wl-months::-webkit-scrollbar { display: none; }
+.wl-years button, .wl-months button {
+  flex: none; border: 0; background: var(--surface2); color: var(--text); border-radius: 10px;
+  padding: 7px 11px; font: inherit; font-size: 14px; font-weight: 600;
+}
+.wl-months button { padding: 6px 9px; font-size: 13px; font-weight: 500; }
+.wl-years button.active { background: var(--accent); color: var(--accent-ink); }
+.wl-months button:disabled { opacity: .35; }
+.wl-month {
+  display: flex; justify-content: space-between; gap: 8px; margin: 10px -16px 0; padding: 8px 16px;
+  background: var(--surface2); font-size: 15px; font-weight: 600; scroll-margin-top: 120px;
+}
+.wl-list { list-style: none; margin: 0; padding: 0; }
+.wl-row {
+  width: 100%; display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center;
+  padding: 10px 0; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.wl-day {
+  width: 46px; height: 46px; border-radius: 50%; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; line-height: 1.05; color: #10251c;
+}
+.wl-day b { font-size: 17px; }
+.wl-day small { font-size: 10px; letter-spacing: .03em; }
+.wl-day.lvl-low { background: #5cc48d; }
+.wl-day.lvl-near { background: #a7d3c9; }
+.wl-day.lvl-high { background: #e6bd52; }
+.wl-main { display: flex; flex-direction: column; min-width: 0; }
+.wl-kg { font-size: 28px; font-weight: 500; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wl-kg small { font-size: 13px; color: var(--muted); }
+.wl-trend { font-size: 14px; }
+.wl-note { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.wl-time { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.wl-foot { margin: 12px 0 0; font-size: 14px; }
+
+/* Pola w dwóch kolumnach nie mogą rozpychać ekranu (np. data i godzina na wąskim telefonie) */
+.grid2 > .field { min-width: 0; }
+.grid2 input[type="datetime-local"] { min-width: 0; width: 100%; }

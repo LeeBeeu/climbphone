@@ -12,6 +12,7 @@ import { bmi } from './profile-calc.js';
 import { btSupported, rememberedInfo, forgetDevice } from './scale-bt-read.js';
 import { createWeigher, weighMsgHtml } from './scale-weigher.js';
 import { METRICS, metricEntries, hasFat, nearestPoint, rangeSummary } from './weight-chart-calc.js';
+import { yearsOf, monthsWithData, monthTrendChange, devLevel, spanText } from './weight-list-calc.js';
 
 const RANGES = [['14', '2 tyg.'], ['30', 'Mies.'], ['90', '3 mies.'], ['365', 'Rok'], ['all', 'Całość']];
 const STATUS = {
@@ -23,13 +24,12 @@ const STATUS = {
   in_goal: ['w celu', 'ok'],
 };
 export const DEFAULT_HINT = 'Więcej spacerów, nie mniej kalorii.';
-const PAGE = 50;
 const STALE_DAYS = 7;
 
 // Stan widoku zapamiętany między przełączeniami zakładek.
 let range = '90';
 let zoomWin = null;        // okno wykresu {start, end} po przesunięciu albo zbliżeniu palcami; null = zakres z przycisków
-let listLimit = PAGE;
+let listYear = null;       // rok pokazany na liście pomiarów (null = ostatni z pomiarami)
 let editingId = null;
 let goalFormOpen = false;
 let pendingImport = null;
@@ -618,35 +618,54 @@ function goalHtml(m) {
 
 // ---------- Lista wpisów (MC-35) ----------
 
+// Lista pomiarów w stylu Libry: lata i miesiące do skakania, miesiąc ze zmianą trendu, kółko z dniem
+// w kolorze odchylenia od trendu, duża liczba, „Trend 83,0 (−0,1)”, godzina; dotknięcie wiersza = edycja.
+const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+
 function listHtml(m) {
   if (!m.entries.length) return '';
   const trendByDay = new Map(m.series.map((p) => [p.date, p.trend]));
-  const monthChange = (month) => {
-    const inMonth = m.series.filter((p) => p.date.startsWith(month));
-    const before = m.series.filter((p) => p.date < `${month}-01`).at(-1) || inMonth[0];
-    return inMonth.length ? inMonth.at(-1).trend - before.trend : null;
-  };
   const sorted = [...m.entries].sort((a, b) => byTime(b, a));
-  let html = '<section class="card"><h2>Pomiary</h2>';
+  const keys = sorted.map((e) => W.dayKey(e.measured_at));
+  const years = yearsOf(keys);
+  if (!years.includes(listYear)) listYear = years.at(-1);
+  const months = monthsWithData(keys, listYear);
+  const inYear = sorted.filter((e, i) => keys[i].startsWith(listYear));
+
+  let html = `<section class="card wl-card"><h2>Pomiary</h2>
+    <div class="wl-years" id="wlYears">${years.map((y) => `<button type="button" data-year="${y}" class="${y === listYear ? 'active' : ''}">${y}</button>`).join('')}</div>
+    <div class="wl-months">${MONTHS.map((n, i) => {
+      const mm = String(i + 1).padStart(2, '0');
+      return `<button type="button" data-month="${listYear}-${mm}" ${months.has(mm) ? '' : 'disabled'}>${n}</button>`;
+    }).join('')}</div>`;
   let month = '';
-  for (const e of sorted.slice(0, listLimit)) {
+  for (const e of inYear) {
     const day = W.dayKey(e.measured_at);
     if (day.slice(0, 7) !== month) {
       if (month) html += '</ul>';
       month = day.slice(0, 7);
-      const change = monthChange(month);
-      html += `<h3 class="group-title">${monthLabel(day)}${change === null ? '' : ` · ${signedKg(change)} kg`}</h3><ul class="list w-list">`;
+      const c = monthTrendChange(m.series, month);
+      const cls = !c || Math.abs(c.kg) < 0.05 ? '' : c.kg > 0 ? 'bad-txt' : 'ok-txt';
+      html += `<h3 class="wl-month" id="wm-${month}"><span>${monthLabel(day)}</span>${c ? `<span class="${cls}">${signedKg(c.kg)} kg (${kg(Math.abs(c.pct))}%)</span>` : ''}</h3><ul class="wl-list">`;
     }
+    const trend = trendByDay.get(day);
+    const diff = trend != null ? Math.round((e.weight_kg - trend) * 10) / 10 : null; // bez „−0,0”
+    const wd = fmtDay(day, { weekday: 'short' }).replace('.', '').toUpperCase();
     html += `
-      <li class="w-row">
-        <div class="w-date">${fmtDay(day, { weekday: 'short', day: 'numeric', month: 'short' })}<small>${fmtTime(e.measured_at)}</small></div>
-        <div class="w-val"><b>${kg(e.weight_kg)}</b><small>trend ${kg(trendByDay.get(day))}</small></div>
-        <div class="w-extra">${e.body_fat_pct == null ? '' : `<span class="tag">${kg(e.body_fat_pct)} % tł.</span> `}${esc(e.note)}</div>
-        <button class="icon" data-edit="${e.id}" aria-label="Edytuj pomiar">✏️</button>
-      </li>`;
+      <li><button type="button" class="wl-row" data-edit="${e.id}" aria-label="Edytuj pomiar z ${fmtDay(day)}">
+        <span class="wl-day lvl-${devLevel(e.weight_kg, trend, 0.2)}"><b>${Number(day.slice(8))}</b><small>${esc(wd)}</small></span>
+        <span class="wl-main">
+          <span class="wl-kg">${kg(e.weight_kg)}<small> kg</small></span>
+          ${trend != null ? `<span class="wl-trend">Trend ${kg(trend)} (<span class="${diff > 0.05 ? 'bad-txt' : diff < -0.05 ? 'ok-txt' : ''}">${signedKg(diff)}</span>)</span>` : ''}
+          ${e.body_fat_pct != null || e.note ? `<span class="wl-note">${e.body_fat_pct == null ? '' : `<span class="tag">${kg(e.body_fat_pct)} % tł.</span> `}${esc(e.note || '')}</span>` : ''}
+        </span>
+        <span class="wl-time">${fmtTime(e.measured_at)}${e.source === 'bluetooth' ? '<small>📶</small>' : ''}</span>
+      </button></li>`;
   }
   html += '</ul>';
-  if (sorted.length > listLimit) html += `<button class="btn ghost" id="more">Pokaż więcej (${sorted.length - listLimit})</button>`;
+  const first = keys.at(-1);
+  html += `<p class="wl-foot"><strong>${sorted.length} ${plural(sorted.length, 'pomiar', 'pomiary', 'pomiarów')}</strong><br>
+    <span class="muted">${spanText(first, m.today > keys[0] ? m.today : keys[0])}</span></p>`;
   return `${html}</section>`;
 }
 
@@ -870,7 +889,19 @@ export function renderWeight(view) {
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }));
-    $('#more')?.addEventListener('click', () => { listLimit += PAGE; render(); });
+    view.querySelectorAll('[data-year]').forEach((b) => b.addEventListener('click', () => {
+      listYear = b.dataset.year;
+      render();
+      view.querySelector('.wl-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    view.querySelectorAll('[data-month]').forEach((b) => b.addEventListener('click', () => {
+      view.querySelector(`#wm-${b.dataset.month}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    // Paski lat i miesięcy przewinięte tak, żeby było widać wybrany rok i ostatni miesiąc z pomiarami
+    // (scrollLeft, nie scrollIntoView – to przewijałoby też całą stronę).
+    const showRight = (row, btn) => { if (row && btn) row.scrollLeft = Math.max(0, btn.offsetLeft + btn.offsetWidth - row.clientWidth + 8); };
+    showRight($('#wlYears'), $('#wlYears .active'));
+    showRight($('.wl-months'), [...view.querySelectorAll('.wl-months button:not(:disabled)')].at(-1));
 
     const file = $('#csvFile');
     $('#importCsv').addEventListener('click', () => file.click());

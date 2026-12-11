@@ -22,6 +22,7 @@ const ASSETS = [
   'js/scale-weigher.js',
   'js/body-fat-calc.js',
   'js/weight-chart-calc.js',
+  'js/weight-list-calc.js',
   'js/today.js',
   'js/today-calc.js',
   'js/records.js',
