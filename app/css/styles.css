@@ -506,7 +506,7 @@ details[open] summary { margin-bottom: 8px; }
   left: 50%;
   bottom: calc(88px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 10;
+  z-index: 1001;
   max-width: calc(100% - 32px);
   padding: 10px 16px;
   border-radius: 10px;
@@ -546,7 +546,7 @@ details[open] summary { margin-bottom: 8px; }
 
 /* Pasek „Jest nowa wersja” */
 .update-bar {
-  position: fixed; left: 12px; right: 12px; top: calc(60px + env(safe-area-inset-top)); z-index: 20;
+  position: fixed; left: 12px; right: 12px; top: calc(60px + env(safe-area-inset-top)); z-index: 1001;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 12px; border-radius: 12px; background: var(--accent); color: #fff;
   box-shadow: 0 4px 16px rgba(0,0,0,.3); font-weight: 600;
@@ -899,3 +899,31 @@ a.icon { text-decoration: none; display: inline-grid; place-items: center; }
 .attach-box p { margin: 0; }
 
 .seg-nowrap button { white-space: nowrap; padding-left: 2px; padding-right: 2px; }
+
+/* Wykres wagi na cały ekran (jak w Librze): w pionie i w poziomie */
+.chart-tools { display: inline-flex; gap: 6px; }
+.chart-only-full { display: none; }
+.chart-full .chart-only-full { display: inline-flex; }
+.chart-full .chart-hide-full, .chart-full .legend, .chart-full .small-note { display: none; }
+.chart-full {
+  position: fixed; inset: 0; z-index: 1000; margin: 0; border-radius: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  height: 100dvh; overflow: hidden;
+}
+.chart-full .card-head h2 { font-size: 1rem; }
+.chart-full .seg { margin: 0; }
+.chart-full .chart { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.chart-full .chart-info { min-height: 0; flex: none; }
+body.no-scroll { overflow: hidden; }
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Poziomo: przełączniki i przyciski w jednym rzędzie, żeby wykres miał jak najwięcej wysokości */
+  .chart-full { display: grid; grid-template-columns: 1fr 1fr auto; grid-template-rows: auto 1fr auto; column-gap: 8px; row-gap: 4px; }
+  .chart-full .card-head { grid-column: 3; grid-row: 1; margin: 0; }
+  .chart-full .card-head h2 { display: none; }
+  .chart-full #metric { grid-column: 1; grid-row: 1; }
+  .chart-full #range { grid-column: 2; grid-row: 1; }
+  .chart-full .card-head + #range { grid-column: 1 / 3; }
+  .chart-full .chart, .chart-full .chart-info { grid-column: 1 / -1; }
+  .chart-full .seg button { padding-top: 4px; padding-bottom: 4px; }
+}

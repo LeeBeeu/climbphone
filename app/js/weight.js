@@ -36,6 +36,7 @@ let pendingImport = null;
 let strengthPreset = null; // protokół na wykresie siły względnej
 let metric = 'weight';     // wskaźnik na wykresie (METRICS)
 let selDay = null;         // dzień wskazany palcem na wykresie
+let full = false;          // wykres na cały ekran (jak w Librze)
 let geo = null;            // geometria ostatnio narysowanego wykresu – do przeliczenia dotknięcia na dzień
 
 const kg = (v, digits = 1) => (v === null || v === undefined ? '–' : v.toFixed(digits).replace('.', ','));
@@ -308,7 +309,8 @@ function xTicks(start, end, maxTicks) {
 
 function drawChart(el, m) {
   const width = Math.max(260, el.clientWidth);
-  const height = 260;
+  // Na pełnym ekranie wykres zajmuje całą wolną wysokość (w pionie i w poziomie).
+  const height = full ? Math.max(160, el.clientHeight) : 260;
   const pad = { l: 40, r: 12, t: 14, b: 24 };
   const isW = metric === 'weight';
   const unit = METRICS[metric].unit;
@@ -646,8 +648,12 @@ export function renderWeight(view) {
     view.innerHTML = `
       ${entryHtml(model)}
       ${summaryHtml(model)}
-      <section class="card">
-        <div class="card-head"><h2>Wykres</h2><button class="btn ghost small" id="today">Dziś</button></div>
+      <section class="card chart-card ${full ? 'chart-full' : ''}" id="chartCard">
+        <div class="card-head"><h2>Wykres</h2><span class="chart-tools">
+          <button class="btn ghost small" id="today">Dziś</button>
+          <button class="btn ghost small chart-hide-full" id="chartFull" aria-label="Wykres na cały ekran" title="Cały ekran">⛶</button>
+          <button class="btn ghost small chart-only-full" id="chartRotate" aria-label="Obróć ekran" title="Poziomo / pionowo">↻</button>
+          <button class="btn small chart-only-full" id="chartClose" aria-label="Zamknij pełny ekran">✕</button></span></div>
         ${model.hasFat ? `<div class="seg seg-metric seg-nowrap" id="metric">
           ${Object.entries(METRICS).map(([k, x]) => `<button data-mt="${k}" class="${metric === k ? 'active' : ''}">${x.short}</button>`).join('')}
         </div>` : ''}
@@ -659,7 +665,7 @@ export function renderWeight(view) {
         <p class="muted legend"><span class="lg-dot down"></span>${metric === 'lean' ? 'ponad' : 'pod'} trendem
           <span class="lg-dot up"></span>${metric === 'lean' ? 'pod' : 'ponad'} trendem <span class="lg-trend"></span>trend
           ${model.goal && metric === 'weight' ? '<span class="lg-goal"></span>cel <span class="lg-fc"></span>prognoza' : ''}</p>
-        ${strengthHtml(model)}
+        <div class="chart-hide-full">${strengthHtml(model)}</div>
       </section>
       ${statsHtml(model)}
       ${periodsHtml(model)}
@@ -765,6 +771,9 @@ export function renderWeight(view) {
       selDay = null;
       render();
     }));
+    $('#chartFull').addEventListener('click', enterFull);
+    $('#chartClose').addEventListener('click', () => exitFull());
+    $('#chartRotate').addEventListener('click', rotate);
     $('#today').addEventListener('click', () => {
       panDays = 0;
       selDay = null;
@@ -865,9 +874,51 @@ export function renderWeight(view) {
     onChange: () => render(),
   });
 
+  // ---------- Wykres na cały ekran ----------
+  // Pełny ekran przeglądarki + obrót do poziomu (Chrome na Androidzie pozwala obrócić tylko na pełnym ekranie;
+  // aplikacja jest zablokowana w pionie). Bez tych możliwości – wykres i tak zajmuje całe okno.
+  async function enterFull() {
+    full = true;
+    view.querySelector('#chartCard').classList.add('chart-full');
+    document.body.classList.add('no-scroll');
+    drawAll();
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+      await screen.orientation?.lock?.('landscape');
+    } catch { /* bez pełnego ekranu albo obrotu – zostaje okno aplikacji */ }
+    setTimeout(drawAll, 300);
+  }
+  async function exitFull(fromEvent = false) {
+    if (!full) return;
+    full = false;
+    view.querySelector('#chartCard')?.classList.remove('chart-full');
+    document.body.classList.remove('no-scroll');
+    try { screen.orientation?.unlock?.(); } catch { /* brak */ }
+    if (!fromEvent && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    drawAll();
+  }
+  async function rotate() {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+      const landscape = (screen.orientation?.type || '').startsWith('landscape');
+      await screen.orientation.lock(landscape ? 'portrait' : 'landscape');
+    } catch {
+      toast('Ten telefon nie pozwala obrócić ekranu z aplikacji');
+    }
+    setTimeout(drawAll, 300);
+  }
+  // Wstecz na Androidzie albo gest zamykają pełny ekran przeglądarki – wtedy wychodzimy też z widoku wykresu.
+  const onFs = () => { if (!document.fullscreenElement) exitFull(true); };
+  document.addEventListener('fullscreenchange', onFs);
+
   const onResize = () => drawAll();
   window.addEventListener('resize', onResize);
   render();
   if (!editingId) weigher.auto();
-  return () => { weigher.destroy(); window.removeEventListener('resize', onResize); };
+  return () => {
+    weigher.destroy();
+    window.removeEventListener('resize', onResize);
+    document.removeEventListener('fullscreenchange', onFs);
+    exitFull();
+  };
 }
