@@ -77,6 +77,9 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v48 (11.12.2026): zbliżanie wykresu wagi dwoma palcami (i kółkiem myszy) – `zoomWin` {start, end} w `weight.js`
+  zastąpił `panDays`; `bindPan(el, redraw, onTap, bounds)` śledzi palce (pointer events), okno 5 dni – 12 lat, granice
+  od pierwszego pomiaru do dziś/prognozy; przyciski zakresu i „Dziś” zerują `zoomWin`. Na pełnym ekranie `touch-action: none`.
 - Wersja v47 (11.12.2026, potwierdzona na telefonie): wykres wagi na cały ekran (⛶, `full` w `weight.js`, klasa `.chart-full`): `requestFullscreen`
   + `screen.orientation.lock('landscape')` (manifest ma `orientation: portrait`, obrót możliwy tylko na pełnym ekranie),
   ↻ poziomo/pionowo, ✕ albo Wstecz (`fullscreenchange`) zamyka; wysokość SVG = wysokość `.chart`. Toast i pasek
