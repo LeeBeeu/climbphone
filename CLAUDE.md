@@ -24,7 +24,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
   `normalize()` uzupełnia brakujące pola domyślnymi. Nowa kolekcja = dopisz ją do `defaults()` w store.js
   **i** do `COLLECTIONS`/`MAPS`/`SINGLES` w `app/js/sync-calc.js`, inaczej nie będzie synchronizowana.
 - Logika obliczeń w czystych modułach `*-calc.js` (bez DOM) z testami; ekrany w modułach bez `-calc`.
-- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 156 testów.
+- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 160 testów.
 - Podgląd: `npm start` (= `node server.cjs`, port 5173); konfiguracja podglądu w `.claude/launch.json`.
 - Biblioteka ćwiczeń (`app/js/library-data.js`, ok. 91 ćwiczeń) – opisy **własnymi słowami**; nie kopiujemy
   treści Crimpd ani innych aplikacji (są chronione, a repozytorium jest publiczne).
@@ -77,6 +77,10 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v49 (11.12.2026): lista pomiarów wagi w stylu Libry (`listHtml` w `weight.js`, `weight-list-calc.js`: `yearsOf`,
+  `monthsWithData`, `monthTrendChange`, `devLevel`, `spanText`): paski lat/miesięcy (`listYear`, skok do `#wm-RRRR-MM`),
+  nagłówek miesiąca ze zmianą trendu kg i %, kółko dnia w kolorze odchylenia od trendu (±0,2 kg), „Trend x (±d)”,
+  dotknięcie wiersza = edycja, stopka z liczbą pomiarów i czasem prowadzenia. Bez stronicowania (cały rok).
 - Wersja v48 (11.12.2026): zbliżanie wykresu wagi dwoma palcami (i kółkiem myszy) – `zoomWin` {start, end} w `weight.js`
   zastąpił `panDays`; `bindPan(el, redraw, onTap, bounds)` śledzi palce (pointer events), okno 5 dni – 12 lat, granice
   od pierwszego pomiaru do dziś/prognozy; przyciski zakresu i „Dziś” zerują `zoomWin`. Na pełnym ekranie `touch-action: none`.
