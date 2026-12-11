@@ -913,7 +913,7 @@ a.icon { text-decoration: none; display: inline-grid; place-items: center; }
 }
 .chart-full .card-head h2 { font-size: 1rem; }
 .chart-full .seg { margin: 0; }
-.chart-full .chart { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.chart-full .chart { flex: 1 1 0; min-height: 0; overflow: hidden; touch-action: none; }
 .chart-full .chart-info { min-height: 0; flex: none; }
 body.no-scroll { overflow: hidden; }
 @media (orientation: landscape) and (max-height: 500px) {

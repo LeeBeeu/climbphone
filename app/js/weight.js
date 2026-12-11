@@ -28,7 +28,7 @@ const STALE_DAYS = 7;
 
 // Stan widoku zapamiętany między przełączeniami zakładek.
 let range = '90';
-let panDays = 0;
+let zoomWin = null;        // okno wykresu {start, end} po przesunięciu albo zbliżeniu palcami; null = zakres z przycisków
 let listLimit = PAGE;
 let editingId = null;
 let goalFormOpen = false;
@@ -271,6 +271,7 @@ function periodsHtml(m) {
 const NICE = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20];
 
 function chartWindow(m) {
+  if (zoomWin) return zoomWin;
   const today = W.dayNumber(m.today);
   if (range === 'all') {
     const fEnd = m.forecast?.status === 'date' ? Math.min(W.dayNumber(m.forecast.date), today + 365) : today;
@@ -278,8 +279,7 @@ function chartWindow(m) {
     const start = Math.min(m.series[0]?.day ?? end - 14, end - 14);
     return { start, end };
   }
-  const end = today - panDays;
-  return { start: end - Number(range), end };
+  return { start: today - Number(range), end: today };
 }
 
 function xTicks(start, end, maxTicks) {
@@ -420,7 +420,7 @@ function chartInfoHtml(m, info) {
       <div><span>Najwięcej</span><strong>${v(r.max)}</strong></div>
       <div><span>Pomiary</span><strong>${r.n}</strong></div>
     </div>
-    <p class="muted small-note">Dotknij wykresu, żeby zobaczyć dzień. Przesuń palcem, żeby przewinąć.</p>`;
+    <p class="muted small-note">Dotknij wykresu – dzień. Przesuń palcem – przewijanie. Rozsuń dwa palce – zbliżenie. „Dziś” wraca do zakresu.</p>`;
 }
 
 // Wykres siły względnej (MC-52): ta sama oś czasu co wykres wagi, żeby oba czytać razem.
@@ -505,36 +505,79 @@ function strengthHtml(m) {
     <p class="muted legend"><span class="lg-sdot"></span>trening (najwyższy % dnia) <span class="lg-bw"></span>100% = sama masa ciała</p>`;
 }
 
-// Przewijanie wykresu w poziomie palcem lub myszą (MC-30); krótkie dotknięcie wskazuje dzień (onTap).
-function bindPan(el, redraw, onTap) {
-  let x0 = null;
-  let pan0 = 0;
+// Przewijanie wykresu palcem lub myszą (MC-30), zbliżanie dwoma palcami (jak w Librze), krótkie dotknięcie wskazuje
+// dzień (onTap). Okno wykresu (zoomWin) jest wspólne dla wykresu wagi i siły względnej.
+const MIN_SPAN = 5;         // najmniejsze zbliżenie [dni]
+const MAX_SPAN = 365 * 12;  // największe oddalenie [dni]
+
+function bindPan(el, redraw, onTap, bounds) {
+  const pts = new Map();     // palce na wykresie: pointerId → clientX
+  let drag = null;           // { x0, win0 } – przesuwanie jednym palcem
+  let pinch = null;          // { d0, win0, dayMid } – zbliżanie dwoma palcami
   let moved = false;
   let frame = 0;
+  const draw = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(redraw); };
+  const win = () => ({ start: geo.start, end: geo.end });
+  const dayAt = (x, w) => w.start + ((x - el.getBoundingClientRect().left - geo.l) / geo.w) * (w.end - w.start);
+  // Okno w granicach danych (z zapasem), w pełnych dniach.
+  const clamp = (start, span) => {
+    const { lo, hi } = bounds();
+    span = Math.max(MIN_SPAN, Math.min(MAX_SPAN, span));
+    start = Math.min(Math.max(start, lo - span * 0.5), hi - span * 0.5);
+    return { start: Math.round(start), end: Math.round(start + span) };
+  };
+
   el.addEventListener('pointerdown', (e) => {
-    x0 = e.clientX;
-    pan0 = panDays;
-    moved = false;
+    if (!geo) return;
+    pts.set(e.pointerId, e.clientX);
     el.setPointerCapture(e.pointerId);
+    if (pts.size === 1) { drag = { x0: e.clientX, win0: win() }; moved = false; }
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      const w = win();
+      pinch = { d0: Math.max(20, Math.abs(a - b)), win0: w, dayMid: dayAt((a + b) / 2, w) };
+      drag = null;
+      moved = true;
+    }
   });
   el.addEventListener('pointermove', (e) => {
-    if (x0 === null) return;
-    if (Math.abs(e.clientX - x0) > 6) moved = true;
-    if (!moved || range === 'all') return;
-    const pxPerDay = (el.clientWidth - 52) / Number(range);
-    panDays = Math.round(pan0 + (e.clientX - x0) / pxPerDay);
-    panDays = Math.max(-Number(range), panDays);
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(redraw);
-  });
-  el.addEventListener('pointerup', (e) => {
-    if (x0 !== null && !moved && geo) {
-      const r = el.getBoundingClientRect();
-      onTap?.(geo.start + ((e.clientX - r.left - geo.l) / geo.w) * (geo.end - geo.start));
+    if (!pts.has(e.pointerId) || !geo) return;
+    pts.set(e.pointerId, e.clientX);
+    if (pinch && pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      const span = (pinch.win0.end - pinch.win0.start) * (pinch.d0 / Math.max(20, Math.abs(a - b)));
+      const frac = ((a + b) / 2 - el.getBoundingClientRect().left - geo.l) / geo.w;
+      zoomWin = clamp(pinch.dayMid - frac * Math.max(MIN_SPAN, Math.min(MAX_SPAN, span)), span);
+      return draw();
     }
-    x0 = null;
+    if (!drag) return;
+    if (Math.abs(e.clientX - drag.x0) > 6) moved = true;
+    if (!moved) return;
+    const span = drag.win0.end - drag.win0.start;
+    zoomWin = clamp(drag.win0.start - ((e.clientX - drag.x0) / geo.w) * span, span);
+    draw();
   });
-  el.addEventListener('pointercancel', () => { x0 = null; });
+  const up = (e, cancel) => {
+    if (!pts.has(e.pointerId)) return;
+    if (!cancel && pts.size === 1 && !moved && !pinch && geo) onTap?.(dayAt(e.clientX, win()));
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    // Po zbliżeniu jeden palec zostaje – dalej przesuwa.
+    if (pts.size === 1) { const [x] = pts.values(); drag = { x0: x, win0: win() }; } else drag = null;
+  };
+  el.addEventListener('pointerup', (e) => up(e, false));
+  el.addEventListener('pointercancel', (e) => up(e, true));
+  // Kółko myszy na komputerze: zbliżenie wokół kursora.
+  el.addEventListener('wheel', (e) => {
+    if (!geo) return;
+    e.preventDefault();
+    const w = win();
+    const span = (w.end - w.start) * (e.deltaY > 0 ? 1.2 : 1 / 1.2);
+    const mid = dayAt(e.clientX, w);
+    const frac = (e.clientX - el.getBoundingClientRect().left - geo.l) / geo.w;
+    zoomWin = clamp(mid - frac * span, span);
+    draw();
+  }, { passive: false });
 }
 
 // ---------- Cel (MC-20) ----------
@@ -675,9 +718,15 @@ export function renderWeight(view) {
     bind();
     drawAll();
     const tap = (day) => { selDay = day; drawAll(); };
-    bindPan(view.querySelector('#chart'), drawAll, tap);
+    // Granice przesuwania: od pierwszego pomiaru do dziś (albo daty prognozy).
+    const bounds = () => {
+      const today = W.dayNumber(model.today);
+      const f = model.forecast?.status === 'date' ? Math.min(W.dayNumber(model.forecast.date), today + 365) : today;
+      return { lo: model.series[0]?.day ?? today - 14, hi: Math.max(today, f) };
+    };
+    bindPan(view.querySelector('#chart'), drawAll, tap, bounds);
     const schart = view.querySelector('#schart');
-    if (schart) bindPan(schart, drawAll, tap);
+    if (schart) bindPan(schart, drawAll, tap, bounds);
   }
 
   function drawAll() {
@@ -762,7 +811,7 @@ export function renderWeight(view) {
 
     view.querySelectorAll('#range button').forEach((b) => b.addEventListener('click', () => {
       range = b.dataset.r;
-      panDays = 0;
+      zoomWin = null;
       selDay = null;
       render();
     }));
@@ -775,7 +824,7 @@ export function renderWeight(view) {
     $('#chartClose').addEventListener('click', () => exitFull());
     $('#chartRotate').addEventListener('click', rotate);
     $('#today').addEventListener('click', () => {
-      panDays = 0;
+      zoomWin = null;
       selDay = null;
       drawAll();
     });
