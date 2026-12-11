@@ -77,6 +77,10 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v47 (11.12.2026): wykres wagi na cały ekran (⛶, `full` w `weight.js`, klasa `.chart-full`): `requestFullscreen`
+  + `screen.orientation.lock('landscape')` (manifest ma `orientation: portrait`, obrót możliwy tylko na pełnym ekranie),
+  ↻ poziomo/pionowo, ✕ albo Wstecz (`fullscreenchange`) zamyka; wysokość SVG = wysokość `.chart`. Toast i pasek
+  aktualizacji mają z-index ponad nakładką.
 - Wersja v46 (10.12.2026): czytelniejszy wykres wagi (wzór Libra/Fitdays). `weight-chart-calc.js`: `METRICS` (waga, % tł.,
   tł. kg, beztł. kg – trend tą samą `buildSeries` na `metricEntries`), `nearestPoint`, `rangeSummary`. W `weight.js`:
   kropki z kreską do trendu (zielone pod / czerwone ponad; dla beztł. odwrotnie), pole pod trendem, dotknięcie = dzień
