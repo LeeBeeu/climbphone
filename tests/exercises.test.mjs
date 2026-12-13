@@ -83,7 +83,7 @@ test('zaplanowane i odhaczanie: status, statystyki bez planów i niezrobionych �
   assert.equal(out.length, 1);
   assert.deepEqual(out[0].exercises.map((e) => e.name), ['A', 'C']);
   assert.equal(isPlanned(future, '2026-11-25'), true);
-  assert.deepEqual(cleanItems([{ text: ' x ', done: false }, { text: 'X' }, { text: '' }]), [{ text: 'x', done: false }]);
+  assert.deepEqual(cleanItems([{ text: ' x ', done: false }, { text: 'X' }, { text: '' }]), [{ text: 'x', done: false }, { text: 'X', done: true }]);
   // Niezrobione ćwiczenie nie jest „ostatnim wykonaniem” ani punktem na wykresie siły.
   const sessions = [{ id: '1', date: '2026-11-01', exercises: [pull([[5, 10]])] }, { id: '2', date: '2026-11-20', exercises: [{ ...pull([[5, 30]]), done: false }] }];
   assert.equal(lastExercise(sessions, 'Podciąganie').date, '2026-11-01');

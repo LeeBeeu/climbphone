@@ -70,3 +70,30 @@ test('cleanItems zachowuje part/added/tool', async () => {
   assert.deepEqual(cleanItems([{ text: 'x', done: true, part: 'h', added: true }, { text: 'y', done: false, tool: 'timer' }]),
     [{ text: 'x', done: true, part: 'h', added: true }, { text: 'y', done: false, tool: 'timer' }]);
 });
+
+test('drogi w treningu: pozycje → Przejścia, odhaczanie, usuwanie, ta sama nazwa kilka razy', async () => {
+  const { syncSessionAscents, ascItemText, cleanAsc } = await import('../app/js/journal-calc.js');
+  const { cleanItems } = await import('../app/js/exercises.js');
+  const a1 = { id: 'a1', kind: 'route', system: 'french', grade: '6b+', style: 'OS', name: '', crag: 'Ściana' };
+  const a2 = { ...a1, id: 'a2' };
+  assert.equal(ascItemText(a1), '🧗 Droga 6b+ OS');
+  assert.equal(ascItemText({ ...a1, kind: 'boulder', grade: '6B', style: 'FL', name: 'Żółty' }), '🪨 Boulder 6B FL – Żółty');
+  assert.equal(cleanAsc({ ...a1, kind: 'boulder', style: 'TR' }).style, 'RP');
+  assert.equal(cleanAsc({ id: 'x' }), null);
+  const items = cleanItems([{ text: ascItemText(a1), asc: a1 }, { text: ascItemText(a2), asc: a2 }, { text: 'Inna', done: false }]);
+  assert.equal(items.length, 2 + 1);
+  const session = { id: 's1', date: '2026-12-12', items };
+  const other = { id: 'z', session: null, grade: '7a' };
+  let asc = syncSessionAscents([other], session, 's1', 1000);
+  assert.equal(asc.length, 3);
+  const n = asc.find((a) => a.id === 'a1');
+  assert.deepEqual([n.date, n.session, n.grade, n.style, n.crag, n.tries, n.created], ['2026-12-12', 's1', '6b+', 'OS', 'Ściana', 1, 1000]);
+  // Zmiana daty i stylu w treningu poprawia przejście; nieodhaczona pozycja znika z Przejść.
+  n.rating = 3; // pole ustawione w Przejściach zostaje
+  const edited = { ...session, date: '2026-12-13', items: [{ ...items[0], asc: { ...a1, style: 'RP' } }, { ...items[1], done: false }] };
+  asc = syncSessionAscents(asc, edited, 's1');
+  assert.deepEqual(asc.map((a) => a.id), ['z', 'a1']);
+  assert.deepEqual([asc[1].date, asc[1].style, asc[1].rating], ['2026-12-13', 'RP', 3]);
+  // Usunięty trening usuwa swoje przejścia, cudzych nie rusza.
+  assert.deepEqual(syncSessionAscents(asc, null, 's1').map((a) => a.id), ['z']);
+});

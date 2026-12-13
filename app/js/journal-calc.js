@@ -139,3 +139,47 @@ export function autoAttach(state, childId, tool) {
   syncPlanChecks(state.planChecks, r.prev, r.parent);
   return r.parent;
 }
+
+// ---------- Drogi i bouldery wpisane w treningu ----------
+// Pozycja treningu z `asc: { id, kind, system, grade, style, name, crag }` = przejście. Po zapisie treningu
+// trafia do Przejść (ten sam id, `session: idTreningu`, data treningu); usunięta albo nieodhaczona – znika stamtąd.
+
+const ASC_STYLES = ['OS', 'FL', 'RP', 'TR', 'GO'];
+
+/** Poprawne dane przejścia z pozycji albo null. */
+export function cleanAsc(a) {
+  if (!a || typeof a.id !== 'string' || !a.id || !a.grade) return null;
+  const kind = a.kind === 'boulder' ? 'boulder' : 'route';
+  return {
+    id: a.id, kind, system: String(a.system || (kind === 'route' ? 'french' : 'font')), grade: String(a.grade),
+    style: ASC_STYLES.includes(a.style) && !(kind === 'boulder' && a.style === 'TR') ? a.style : 'RP',
+    name: String(a.name || '').trim().slice(0, 100), crag: String(a.crag || '').trim().slice(0, 100),
+  };
+}
+
+/** Tekst pozycji, np. „🧗 Droga 6b+ OS – Rysa”. */
+export function ascItemText(a) {
+  return `${a.kind === 'boulder' ? '🪨 Boulder' : '🧗 Droga'} ${a.grade} ${a.style}${a.name ? ` – ${a.name}` : ''}`;
+}
+
+/**
+ * Przejścia po zapisie (albo usunięciu: `session` = null) treningu `sessionId`. Zwraca nową tablicę przejść:
+ * pozycje odhaczone – dopisane albo poprawione, pozostałe przejścia z tego treningu – usunięte.
+ */
+export function syncSessionAscents(ascents, session, sessionId, now = Date.now()) {
+  const wanted = (session?.items || []).filter((x) => x.done !== false).map((x) => cleanAsc(x.asc)).filter(Boolean);
+  const ids = new Set(wanted.map((a) => a.id));
+  const out = (ascents || []).filter((a) => !(a.session === sessionId && !ids.has(a.id)));
+  wanted.forEach((a, i) => {
+    const { id, ...fields } = a;
+    const base = { ...fields, date: session.date, session: sessionId, project: a.style === 'GO' };
+    const existing = out.find((x) => x.id === id);
+    if (existing) Object.assign(existing, base);
+    else {
+      out.push({ id, created: now + i, sector: '', area: '', country: '', tries: a.style === 'FL' || a.style === 'OS' ? 1 : null,
+        rating: 0, gradeFeel: '', repeat: false, secondGo: false, firstAscent: false, recommended: false,
+        traditional: false, traits: [], notes: '', ...base });
+    }
+  });
+  return out;
+}

@@ -131,6 +131,7 @@ function itemHtml(a) {
     a.project && 'projekt',
     a.traditional && 'trad',
     a.recommended && '👍 polecam',
+    a.session && 'z treningu',
     a.tries > 1 && `${a.tries} ${plural(a.tries, 'próba', 'próby', 'prób')}`,
     ...(a.traits || []).map((t) => TRAITS.find(([k]) => k === t)?.[1]),
   ].filter(Boolean);

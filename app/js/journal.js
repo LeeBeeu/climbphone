@@ -16,14 +16,18 @@ import { planSources, journalFromPlan } from './session-calc.js';
 import { SETS as PHYSIO_SETS, setById as physioSet } from './physio-data.js';
 import {
   ascentsByDate, ascentsSummary, topSessions, partsOf, TOOLS, itemTool, sessionTool, attachTargets, openItemsFor,
-  attachSession, detachSession,
+  attachSession, detachSession, ascItemText, syncSessionAscents,
 } from './journal-calc.js';
-import { gradeIndex } from './grades.js';
+import { gradeIndex, SYSTEMS, STYLES } from './grades.js';
 
 // Przejścia z logbooka przy treningu z tego samego dnia (jedna linia na dzień, przy najnowszym treningu).
 const ascentRank = (a) => gradeIndex(a.system, a.grade);
-const ascentsLine = (list) => (list?.length
-  ? `<div class="item-sub">🧗 Przejścia (${list.length}): <a href="#/przejscia">${esc(ascentsSummary(list, ascentRank))}</a></div>` : '');
+// Przejścia wpisane jako pozycje treningu widać już na jego liście – tu tylko pozostałe.
+function ascentsLine(all) {
+  const list = (all || []).filter((a) => !a.session);
+  return list.length
+    ? `<div class="item-sub">🧗 Przejścia (${list.length}): <a href="#/przejscia">${esc(ascentsSummary(list, ascentRank))}</a></div>` : '';
+}
 
 // Obciążenie zapisane z timera: „+5 kg · 106% MC (MC 80,8 kg)”.
 function hangLoadHtml(l) {
@@ -105,6 +109,7 @@ let calWeek = weekKeyOf(today());
 let selDay = null;
 let attachFor = null;    // id sesji, dla której otwarto „Dołącz do treningu”
 let attachTarget = null; // wybrany trening docelowy
+let ascDraft = null; // otwarty panel „Dodaj drogę / boulder”: { kind, grade, style, name, crag }
 let physioCta = null; // id treningu zapisanego przed chwilą – pod nim propozycja ćwiczeń fizjo
 
 // Kolor rodzaju treningu w kalendarzu (kolejność jak SESSION_TYPES; własne rodzaje – szary).
@@ -181,6 +186,8 @@ function formHtml(s) {
         <select id="planPick"></select>
       </label>
       <div class="add-row"><input id="itemText" maxlength="120" placeholder="Pozycja bez serii, np. 3 drogi 6c+ OS"><button type="button" class="btn small" id="itemAdd">＋</button></div>
+      <button type="button" class="btn ghost small" id="ascOpen">🧗 Dodaj drogę / boulder</button>
+      <div id="ascBox"></div>
       <label class="field"><span>Notatki</span>
         <textarea name="notes" rows="3" placeholder="Co było w planie, samopoczucie, kontuzje…">${esc(s.notes)}</textarea>
       </label>
@@ -375,6 +382,7 @@ export function renderJournal(view) {
         if (existing) Object.assign(existing, data);
         else s.sessions.push({ id: newId, created: Date.now(), ...data });
         syncPlanChecks(s.planChecks, prev, data); // pozycje z planu tygodnia odhaczane razem z wpisem
+        s.ascents = syncSessionAscents(s.ascents, data, editingId || newId); // drogi z treningu → Przejścia
       });
       toast(editingId ? 'Zapisano zmiany' : date > today() ? 'Zaplanowano trening' : 'Dodano trening');
       // Dzisiejszy trening zapisany – proponujemy ćwiczenia fizjo (dopiszą się potem do tego wpisu).
@@ -394,6 +402,7 @@ export function renderJournal(view) {
         syncPlanChecks(s.planChecks, prev, x);
         // Pierwsze odhaczone ćwiczenie z masą ciała: zamrażamy masę z dnia treningu (do % MC).
         if (kind === 'ex' && cb.checked && el.bodyweight && x.body_weight_kg == null) x.body_weight_kg = bodyWeightAt(x.date);
+        if (el.asc) s.ascents = syncSessionAscents(s.ascents, x, x.id);
       });
       render();
     }));
@@ -430,8 +439,10 @@ export function renderJournal(view) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }));
     view.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
-      if (!confirm('Usunąć ten trening?')) return;
+      const linked = getState().ascents.filter((a) => a.session === b.dataset.del).length;
+      if (!confirm(linked ? `Usunąć ten trening? Usuniesz też ${linked} ${linked === 1 ? 'przejście' : 'przejścia'} wpisane w nim.` : 'Usunąć ten trening?')) return;
       update((s) => {
+        s.ascents = syncSessionAscents(s.ascents, null, b.dataset.del);
         // Usunięty wpis odznacza swoje pozycje w planie tygodnia (np. trening, którego nie było).
         syncPlanChecks(s.planChecks, s.sessions.find((x) => x.id === b.dataset.del), null);
         s.sessions = s.sessions.filter((x) => x.id !== b.dataset.del);
@@ -530,7 +541,6 @@ export function renderJournal(view) {
         if (lib.kind !== 'sets') {
           // Bez serii (timer, czas, na ścianie): dopisujemy linię do notatki.
           const text = `${lib.name} – ${lib.dose}`;
-          if (draftItems.some((x) => x.text === text)) return toast('To ćwiczenie jest już na liście');
           draftItems.push({ text, done: false, ...(lib.kind === 'timer' ? { tool: 'timer' } : {}), ord: nextOrd(draftEx, draftItems) });
           return draw();
         }
@@ -541,13 +551,71 @@ export function renderJournal(view) {
         name = val.replace(/^name:/, '');
         bodyweight = exerciseCatalog(getState().sessions, getState().customExercises).find((x) => exKey(x.name) === exKey(name))?.bodyweight ?? true;
       }
-      if (draftEx.some((x) => exKey(x.name) === exKey(name))) return toast('To ćwiczenie jest już na liście');
       // Wstępne wypełnienie seriami z ostatniego wykonania tego ćwiczenia (albo domyślnymi z biblioteki).
       const last = lastExercise(getState().sessions, name, editingId);
       const sets = last ? last.exercise.sets.map((s) => ({ ...s })) : libSets || [{ reps: 5, added_kg: 0 }];
       draftEx.push({ name, bodyweight: last ? !!last.exercise.bodyweight : bodyweight, done: false, sets, ord: nextOrd(draftEx, draftItems) });
       draw();
     });
+
+    // ---------- Droga / boulder jako pozycja treningu ----------
+    const ascBox = view.querySelector('#ascBox');
+    const ascOpenBtn = view.querySelector('#ascOpen');
+    const sysOf = (kind) => (kind === 'boulder' ? getState().settings.boulderSystem : getState().settings.routeSystem) || (kind === 'boulder' ? 'font' : 'french');
+    const lastGrade = (system) => [...getState().ascents].sort((a, b) => (b.created || 0) - (a.created || 0)).find((a) => a.system === system)?.grade;
+    const drawAsc = () => {
+      ascOpenBtn.hidden = !!ascDraft;
+      if (!ascDraft) { ascBox.innerHTML = ''; return; }
+      const d = ascDraft;
+      const system = sysOf(d.kind);
+      const grades = SYSTEMS[system]?.grades || [];
+      const crags = [...new Set(getState().ascents.map((a) => a.crag).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pl'));
+      ascBox.innerHTML = `<div class="asc-box">
+        <p><strong>🧗 Droga albo boulder</strong> <span class="muted">– trafi też do Przejść</span></p>
+        <div class="seg" id="ascKind"><button type="button" data-k="route" class="${d.kind === 'route' ? 'active' : ''}">Droga</button>
+          <button type="button" data-k="boulder" class="${d.kind === 'boulder' ? 'active' : ''}">Boulder</button></div>
+        <div class="grid2">
+          <label class="field"><span>Trudność <small class="muted">(${esc(SYSTEMS[system]?.label || '')})</small></span>
+            <select id="ascGrade">${grades.map((g) => `<option ${g === d.grade ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+          <label class="field"><span>Styl</span>
+            <select id="ascStyle">${STYLES[d.kind].map(([c, l]) => `<option value="${c}" ${c === d.style ? 'selected' : ''}>${c} – ${esc(l)}</option>`).join('')}</select></label>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>Nazwa <small class="muted">(opcjonalnie)</small></span><input id="ascName" maxlength="100" value="${esc(d.name)}" placeholder="np. żółta 3."></label>
+          <label class="field"><span>Miejsce <small class="muted">(opcjonalnie)</small></span><input id="ascCrag" maxlength="100" list="ascCrags" value="${esc(d.crag)}" placeholder="np. ściana">
+            <datalist id="ascCrags">${crags.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></label>
+        </div>
+        <div class="row"><button type="button" class="btn small ghost" id="ascClose">Zamknij</button>
+          <button type="button" class="btn small primary" id="ascAdd">＋ Dodaj</button></div>
+      </div>`;
+    };
+    const ascDefaults = (kind, prev = {}) => {
+      const system = sysOf(kind);
+      const grades = SYSTEMS[system]?.grades || [];
+      const grade = lastGrade(system) ?? grades[Math.floor(grades.length / 3)];
+      const fromSession = [...getState().ascents].filter((a) => a.session).sort((a, b) => (b.created || 0) - (a.created || 0))[0];
+      return { kind, grade, style: 'RP', name: '', crag: prev.crag ?? fromSession?.crag ?? '' };
+    };
+    ascOpenBtn.addEventListener('click', () => { ascDraft = ascDefaults('route'); drawAsc(); });
+    ascBox.addEventListener('click', (e) => {
+      const k = e.target.closest('#ascKind [data-k]')?.dataset.k;
+      if (k && k !== ascDraft.kind) { ascDraft = ascDefaults(k, ascDraft); drawAsc(); return; }
+      if (e.target.id === 'ascClose') { ascDraft = null; drawAsc(); return; }
+      if (e.target.id !== 'ascAdd') return;
+      const v = (id) => ascBox.querySelector(id).value.trim();
+      Object.assign(ascDraft, { grade: v('#ascGrade'), style: v('#ascStyle'), name: v('#ascName'), crag: v('#ascCrag') });
+      const asc = { id: uid(), kind: ascDraft.kind, system: sysOf(ascDraft.kind), grade: ascDraft.grade, style: ascDraft.style, name: ascDraft.name, crag: ascDraft.crag };
+      // Zaplanowany trening: droga czeka na odhaczenie; zrobiony – od razu odhaczona.
+      draftItems.push({ text: ascItemText(asc), done: !planned(), asc, ord: nextOrd(draftEx, draftItems) });
+      ascDraft.name = ''; // trudność, styl i miejsce zostają – łatwo dopisać kolejną drogę
+      draw();
+      drawAsc();
+      persistDraft(view.querySelector('#form'));
+      toast(`Dodano: ${ascItemText(asc)}`);
+    });
+    // Enter w polu nazwy dodaje drogę (zamiast zapisywać cały trening).
+    ascBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ascBox.querySelector('#ascAdd')?.click(); } });
+    drawAsc();
 
     list.addEventListener('input', (e) => {
       const f = e.target.dataset.f;
@@ -578,7 +646,7 @@ export function renderJournal(view) {
       const inp = view.querySelector('#itemText');
       const text = inp.value.trim();
       if (!text) return;
-      if (!draftItems.some((x) => x.text.toLowerCase() === text.toLowerCase())) draftItems.push({ text, done: false, ord: nextOrd(draftEx, draftItems) });
+      draftItems.push({ text, done: false, ord: nextOrd(draftEx, draftItems) }); // ta sama nazwa może być kilka razy
       inp.value = '';
       draw();
     };
@@ -611,6 +679,7 @@ export function renderJournal(view) {
     const s = id ? getState().sessions.find((x) => x.id === id) : null;
     draftEx = structuredClone(s?.exercises || []);
     draftItems = structuredClone(s?.items || []);
+    ascDraft = null;
     render();
   }
 
@@ -622,6 +691,7 @@ export function renderJournal(view) {
     pendingType = null;
     pendingNotes = '';
     draftFields = null;
+    ascDraft = null;
     clearDraft();
     render();
   }

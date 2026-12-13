@@ -71,16 +71,18 @@ export function performedSessions(sessions, todayKey) {
     .map((s) => ((s.exercises || []).some((e) => e.done === false) ? { ...s, exercises: s.exercises.filter((e) => e.done !== false) } : s));
 }
 
-// Pozycje bez serii z formularza: niepuste teksty, bez duplikatów.
+// Pozycje bez serii z formularza: niepuste teksty (powtórzenia nazw dozwolone).
 export function cleanItems(list) {
-  const seen = new Set();
   return (list || [])
     .map((x) => ({ text: String(x.text || '').trim(), done: x.done !== false, ...srcOf(x), ...ordOf(x),
       ...(typeof x.physio === 'string' && x.physio ? { physio: x.physio } : {}),
       // Sesja dołączona (timer, próby…) i narzędzie, na które pozycja czeka – zob. journal-calc.js.
       ...(typeof x.part === 'string' && x.part ? { part: x.part, ...(x.added ? { added: true } : {}) } : {}),
-      ...(typeof x.tool === 'string' && x.tool ? { tool: x.tool } : {}) }))
-    .filter((x) => x.text && !seen.has(x.text.toLowerCase()) && seen.add(x.text.toLowerCase()));
+      ...(typeof x.tool === 'string' && x.tool ? { tool: x.tool } : {}),
+      // Droga / boulder wpisany w treningu (trafia do Przejść – syncSessionAscents w journal-calc.js).
+      ...(x.asc && typeof x.asc.id === 'string' && x.asc.grade ? { asc: { ...x.asc } } : {}) }))
+    // Pozycje o tej samej nazwie są dozwolone (np. kilka dróg 6b+ OS).
+    .filter((x) => x.text);
 }
 
 // Kolejność pozycji wpisu: ćwiczenia z seriami i pozycje bez serii tworzą jedną listę (pole ord).

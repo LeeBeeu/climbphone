@@ -24,7 +24,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
   `normalize()` uzupełnia brakujące pola domyślnymi. Nowa kolekcja = dopisz ją do `defaults()` w store.js
   **i** do `COLLECTIONS`/`MAPS`/`SINGLES` w `app/js/sync-calc.js`, inaczej nie będzie synchronizowana.
 - Logika obliczeń w czystych modułach `*-calc.js` (bez DOM) z testami; ekrany w modułach bez `-calc`.
-- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 160 testów.
+- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 162 testy.
 - Podgląd: `npm start` (= `node server.cjs`, port 5173); konfiguracja podglądu w `.claude/launch.json`.
 - Biblioteka ćwiczeń (`app/js/library-data.js`, ok. 91 ćwiczeń) – opisy **własnymi słowami**; nie kopiujemy
   treści Crimpd ani innych aplikacji (są chronione, a repozytorium jest publiczne).
@@ -77,6 +77,11 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v50 (13.12.2026): drogi i bouldery w treningu – w formularzu „🧗 Dodaj drogę / boulder” (trudność w skali z ustawień,
+  styl OS/FL/RP/TR/GO, nazwa i miejsce opcjonalnie). Pozycja `{ text, done, asc: { id, kind, system, grade, style, name, crag } }`;
+  `syncSessionAscents` (journal-calc.js) przy zapisie, odhaczeniu i usunięciu treningu dopisuje / poprawia / usuwa przejście
+  o tym samym id z `session: idTreningu` (w Przejściach tag „z treningu”; linia „🧗 Przejścia” w Dzienniku pomija je).
+  Pozycje o tej samej nazwie dozwolone (`cleanItems` bez usuwania powtórzeń, formularz bez blokady).
 - Wersja v49 (11.12.2026): lista pomiarów wagi w stylu Libry (`listHtml` w `weight.js`, `weight-list-calc.js`: `yearsOf`,
   `monthsWithData`, `monthTrendChange`, `devLevel`, `spanText`): paski lat/miesięcy (`listYear`, skok do `#wm-RRRR-MM`),
   nagłówek miesiąca ze zmianą trendu kg i %, kółko dnia w kolorze odchylenia od trendu (±0,2 kg), „Trend x (±d)”,

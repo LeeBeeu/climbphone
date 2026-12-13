@@ -81,6 +81,7 @@ const SECTIONS = [
         <li><strong>⧉ Kopiuj poprzedni tydzień</strong> – gdy kolejny tydzień ma wyglądać podobnie.</li>
         <li><strong>Trening w 📓 Dzienniku z datą w przyszłości</strong> to trening zaplanowany (📅): nie liczy się do statystyk. Cały dzień z planu dodasz polem „📋 Dodaj dzień z planu” – pokazuje dni z tygodnia, w którym wypada data treningu, więc najpierw ustaw datę. Odhaczenie takich pozycji w dzienniku odhacza je też w planie tygodnia (a usunięcie wpisu – odznacza). Po treningu odhaczasz ćwiczenia prosto na liście albo w edycji; wpis z przeszłą datą i nieodhaczonymi ćwiczeniami ma znaczek „do odhaczenia”. Jeśli treningu nie było – usuń wpis 🗑️.</li>
         <li><strong>Zwisy, próby i MoonBoard w ramach treningu:</strong> dodaj do treningu pozycję z grupy „⏱ Zapisze się samo” (albo zwisy z biblioteki). Dziś obok niej jest przycisk ▶ Timer – po zapisie w timerze sesja dołączy się do treningu i odhaczy tę pozycję. Sesję zapisaną osobno dołączysz przyciskiem 🔗 przy niej; „Odłącz” cofa to.</li>
+        <li><strong>Drogi i bouldery w treningu:</strong> w formularzu treningu „🧗 Dodaj drogę / boulder” – trudność, styl (OS, FL, RP…), nazwa i miejsce opcjonalnie. Każda droga to osobna pozycja (ta sama trudność może być kilka razy) i po zapisie trafia też do Przejść z dopiskiem „z treningu”. Odhaczenie lub usunięcie pozycji zmienia też Przejścia.</li>
       </ul>
       <h3>Rozsądny tydzień amatora</h3>
       <ul>

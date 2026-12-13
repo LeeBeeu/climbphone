@@ -897,6 +897,11 @@ a.icon { text-decoration: none; display: inline-grid; place-items: center; }
 .item:has(.attach-box) { flex-wrap: wrap; }
 .attach-box { flex-basis: 100%; margin-top: 0.5rem; padding: 0.6rem; border: 1px dashed var(--border); border-radius: 10px; display: grid; gap: 0.4rem; }
 .attach-box p { margin: 0; }
+.asc-box { margin-top: 8px; padding: 0.6rem; border: 1px dashed var(--border); border-radius: 10px; display: grid; gap: 0.4rem; }
+.asc-box p { margin: 0; }
+.asc-box .grid2 > .field { min-width: 0; }
+.asc-box select, .asc-box input { min-width: 0; width: 100%; }
+#ascOpen { margin-top: 8px; }
 
 .seg-nowrap button { white-space: nowrap; padding-left: 2px; padding-right: 2px; }
 
