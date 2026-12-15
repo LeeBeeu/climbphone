@@ -84,6 +84,10 @@ function tilesHtml(st, t) {
   </div>`;
 }
 
+// Górny pasek ekranu Dziś: logo, nazwa i data zamiast samego napisu „Dziś” (oszczędza miejsce na ekranie).
+export const todayTitleHtml = () => `<span class="dz-title"><img src="icons/icon.svg" alt="" width="32" height="32">
+  <span><span class="dz-brand">Climb<span>Phone</span></span><small>${esc(dateLong())}</small></span></span>`;
+
 export function renderToday(view) {
   let msg = null;
   const weigher = createWeigher({
@@ -99,10 +103,6 @@ export function renderToday(view) {
     const st = getState();
     const t = today();
     view.innerHTML = `
-      <div class="dz-head">
-        <img src="icons/icon.svg" alt="" width="40" height="40">
-        <div><strong class="dz-brand">Climb<span>Phone</span></strong><span class="muted">${esc(dateLong())}</span></div>
-      </div>
       ${statsHtml(st, t)}
       <p class="muted dz-status" id="btStatus" ${msg?.text ? '' : 'hidden'}>${weighMsgHtml(msg, esc)}</p>
       ${heroHtml(st, t)}

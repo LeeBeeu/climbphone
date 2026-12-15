@@ -13,7 +13,7 @@ import { renderSession } from './session.js';
 import { renderMoonboard } from './moonboard.js';
 import { renderPhysio } from './physio.js';
 import { renderScaleBt } from './scale-bt.js';
-import { renderToday } from './today.js';
+import { renderToday, todayTitleHtml } from './today.js';
 import { renderRecords } from './records.js';
 import { setById as physioSet } from './physio-data.js';
 import { peopleOf, remindersDue } from './physio-calc.js';
@@ -26,7 +26,7 @@ import { HOME, tabAction } from './nav-calc.js';
 // Ekrany. `tab` = zakładka dolnego paska (dzis / trening / dziennik / postepy / plany); ekrany jednej zakładki
 // przełącza pasek sekcji nad ekranem (SECTIONS). Nowa funkcja = nowy ekran w istniejącej zakładce, nie nowa zakładka.
 const routes = {
-  dzis: { title: 'Dziś', render: renderToday, tab: 'dzis' },
+  dzis: { title: 'Dziś', titleHtml: todayTitleHtml, render: renderToday, tab: 'dzis' },
   trening: { title: 'Najbliższy trening', render: renderSession, tab: 'trening' },
   timer: { title: 'Timer chwytotablicy', render: renderTimer, tab: 'trening' },
   proby: { title: 'Próby na ścianie', render: renderAttempts, tab: 'trening' },
@@ -71,7 +71,8 @@ function navigate() {
   cleanup?.();
   view.innerHTML = '';
   view.classList.toggle('wide', !!route.wide);
-  document.getElementById('title').textContent = route.title;
+  const titleEl = document.getElementById('title');
+  if (route.titleHtml) titleEl.innerHTML = route.titleHtml(); else titleEl.textContent = route.title;
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === (route.tab || key)));
   renderSubnav(key, route);
   cleanup = route.render(view) || null;

@@ -77,6 +77,8 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v53 (15.12.2026): Dziś mieści się na ekranie – logo, nazwa i data w górnym pasku zamiast napisu „Dziś”
+  (`titleHtml` w mapie `routes`, `todayTitleHtml` w today.js); kafelki niższe, ikona obok tekstu.
 - Wersja v52 (15.12.2026, potwierdzona na telefonie): nowy ekran Dziś (wariant B z tablicy projektowej): nagłówek z logo i datą, trzy liczby
   (waga – trend i zmiana 7 dni, tydzień – zrobione treningi i czas, plan – dni zrobione / wszystkie; `planDaysTotal`,
   `weekTotals` w `today-calc.js`), duży przycisk `todayHero` (najbliższy trening → dzisiejszy wpis z pozycjami
