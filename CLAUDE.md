@@ -77,6 +77,9 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Ikona „Szczyt i postęp” (15.12.2026, czeka na publikację): góra z linią wykresu i zieloną kropką (`app/icons/icon.svg`;
+  PNG 192/512 i maskowana 512 – znak w 70% na pełnym tle – wygenerowane z SVG Playwrightem). Inne propozycje logo
+  na tablicy projektowej użytkownika (claude.ai). Android podmienia ikonę zainstalowanej aplikacji z opóźnieniem.
 - Wersja v50 (13.12.2026): drogi i bouldery w treningu – w formularzu „🧗 Dodaj drogę / boulder” (trudność w skali z ustawień,
   styl OS/FL/RP/TR/GO, nazwa i miejsce opcjonalnie). Pozycja `{ text, done, asc: { id, kind, system, grade, style, name, crag } }`;
   `syncSessionAscents` (journal-calc.js) przy zapisie, odhaczeniu i usunięciu treningu dopisuje / poprawia / usuwa przejście
