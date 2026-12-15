@@ -80,16 +80,16 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 - Wersja v51 – ikona „Szczyt i postęp” (15.12.2026): góra z linią wykresu i zieloną kropką (`app/icons/icon.svg`;
   PNG 192/512 i maskowana 512 – znak w 70% na pełnym tle – wygenerowane z SVG Playwrightem). Inne propozycje logo
   na tablicy projektowej użytkownika (claude.ai). Android podmienia ikonę zainstalowanej aplikacji z opóźnieniem.
-- Wersja v50 (13.12.2026): drogi i bouldery w treningu – w formularzu „🧗 Dodaj drogę / boulder” (trudność w skali z ustawień,
+- Wersja v50 (13.12.2026, potwierdzona na telefonie): drogi i bouldery w treningu – w formularzu „🧗 Dodaj drogę / boulder” (trudność w skali z ustawień,
   styl OS/FL/RP/TR/GO, nazwa i miejsce opcjonalnie). Pozycja `{ text, done, asc: { id, kind, system, grade, style, name, crag } }`;
   `syncSessionAscents` (journal-calc.js) przy zapisie, odhaczeniu i usunięciu treningu dopisuje / poprawia / usuwa przejście
   o tym samym id z `session: idTreningu` (w Przejściach tag „z treningu”; linia „🧗 Przejścia” w Dzienniku pomija je).
   Pozycje o tej samej nazwie dozwolone (`cleanItems` bez usuwania powtórzeń, formularz bez blokady).
-- Wersja v49 (11.12.2026): lista pomiarów wagi w stylu Libry (`listHtml` w `weight.js`, `weight-list-calc.js`: `yearsOf`,
+- Wersja v49 (11.12.2026, potwierdzona na telefonie): lista pomiarów wagi w stylu Libry (`listHtml` w `weight.js`, `weight-list-calc.js`: `yearsOf`,
   `monthsWithData`, `monthTrendChange`, `devLevel`, `spanText`): paski lat/miesięcy (`listYear`, skok do `#wm-RRRR-MM`),
   nagłówek miesiąca ze zmianą trendu kg i %, kółko dnia w kolorze odchylenia od trendu (±0,2 kg), „Trend x (±d)”,
   dotknięcie wiersza = edycja, stopka z liczbą pomiarów i czasem prowadzenia. Bez stronicowania (cały rok).
-- Wersja v48 (11.12.2026): zbliżanie wykresu wagi dwoma palcami (i kółkiem myszy) – `zoomWin` {start, end} w `weight.js`
+- Wersja v48 (11.12.2026, potwierdzona na telefonie): zbliżanie wykresu wagi dwoma palcami (i kółkiem myszy) – `zoomWin` {start, end} w `weight.js`
   zastąpił `panDays`; `bindPan(el, redraw, onTap, bounds)` śledzi palce (pointer events), okno 5 dni – 12 lat, granice
   od pierwszego pomiaru do dziś/prognozy; przyciski zakresu i „Dziś” zerują `zoomWin`. Na pełnym ekranie `touch-action: none`.
 - Wersja v47 (11.12.2026, potwierdzona na telefonie): wykres wagi na cały ekran (⛶, `full` w `weight.js`, klasa `.chart-full`): `requestFullscreen`
