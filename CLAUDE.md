@@ -77,7 +77,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v52 (15.12.2026): nowy ekran Dziś (wariant B z tablicy projektowej): nagłówek z logo i datą, trzy liczby
+- Wersja v52 (15.12.2026, potwierdzona na telefonie): nowy ekran Dziś (wariant B z tablicy projektowej): nagłówek z logo i datą, trzy liczby
   (waga – trend i zmiana 7 dni, tydzień – zrobione treningi i czas, plan – dni zrobione / wszystkie; `planDaysTotal`,
   `weekTotals` w `today-calc.js`), duży przycisk `todayHero` (najbliższy trening → dzisiejszy wpis z pozycjami
   do odhaczenia → następny dzień planu → „Zaplanuj trening”) i 6 kafelków: Zważ się (waga BT od razu), Timer,
