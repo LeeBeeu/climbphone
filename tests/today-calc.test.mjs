@@ -35,10 +35,10 @@ test('ekran Dziś: liczby tygodnia i główny przycisk', async () => {
     { date: '2026-12-16', duration: 45 }, // zaplanowany
   ];
   assert.deepEqual(weekTotals(sessions, '2026-12-14', '2026-12-15', prog), { count: 2, minutes: 150 });
-  const planStatus = [{ name: 'Zima', days: [{ name: 'Sesja A', done: 2, total: 2 }, { name: 'Sesja B', done: 0, total: 3 }] }];
-  assert.equal(todayHero({ nextSession: { title: 'Ścianka', date: '2026-12-15', items: [{ done: true }, { done: false }] } }, '2026-12-15', prog).sub, '1 z 2 pozycji');
-  assert.equal(todayHero({ sessions, planStatus }, '2026-12-15', prog).kind, 'journal');
-  const h = todayHero({ sessions: [], planStatus }, '2026-12-15', prog);
-  assert.deepEqual([h.kind, h.title, h.sub], ['plan', 'Sesja B', 'Zima · 3 do zrobienia']);
-  assert.equal(todayHero({ sessions: [], planStatus: [] }, '2026-12-15', prog).kind, 'none');
+  // Główny przycisk: dzisiejszy trening z pozycjami do odhaczenia, potem najbliższy zaplanowany.
+  let h = todayHero(sessions, '2026-12-15', prog);
+  assert.deepEqual([h.kind, h.date, h.sub], ['today', '2026-12-15', 'Odhaczone 1 z 2']);
+  h = todayHero([{ date: '2026-12-20', type: 'B', items: [{}, {}, {}] }, { date: '2026-12-17', type: 'A', items: [{}] }, { date: '2026-12-15', duration: 60 }], '2026-12-15', prog);
+  assert.deepEqual([h.kind, h.title, h.sub], ['planned', 'A', '1 pozycja']);
+  assert.equal(todayHero([{ date: '2026-12-14', items: [{ done: false }] }], '2026-12-15', prog).kind, 'none'); // przeszłe nie
 });

@@ -16,7 +16,7 @@ const SECTIONS = [
   {
     id: 'day', icon: '☀️', title: 'Codziennie rano',
     body: `
-      <p>Aplikacja otwiera się na ekranie <a href="#/dzis">🏠 Dziś</a>: u góry waga, treningi w tym tygodniu i postęp planu (dotknij liczby – szczegóły), pod nimi duży przycisk treningu na dziś i kafelki najczęstszych akcji: Zważ się, Timer, Dopisz trening, Dodaj przejście, Fizjo, MoonBoard.</p>
+      <p>Aplikacja otwiera się na ekranie <a href="#/dzis">🏠 Dziś</a>: u góry waga, treningi w tym tygodniu i postęp planu (dotknij liczby – szczegóły), pod nimi duży przycisk najbliższego treningu z kalendarza Dziennika (albo informacja, że żadnego nie zaplanowano) i kafelki najczęstszych akcji: Zważ się, Timer, Dopisz trening, Dodaj przejście, Fizjo, MoonBoard.</p>
       <p><strong>Zważ się</strong> zaraz po wstaniu, po toalecie, przed jedzeniem i piciem. Z wagą Bluetooth wystarczy stanąć na niej przy otwartym ekranie Dziś; bez niej wpisz wynik w <a href="#/waga">📈 Postępy → Waga</a>.</p>
       <p>Pojedynczy pomiar skacze o 1–2 kg (woda, sól, jedzenie). Patrz na <strong>trend</strong> – to on liczy się do obciążeń na chwytotablicy i do siły względnej.</p>
       <p class="muted">Nie musisz ważyć się codziennie. 3–4 razy w tygodniu wystarczy, by trend był wiarygodny.</p>`,

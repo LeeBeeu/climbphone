@@ -42,27 +42,18 @@ export function weekTotals(sessions, fromKey, todayKey, progress) {
 }
 
 /**
- * Główny przycisk ekranu Dziś – co dziś trenować:
- * 1) najbliższy trening (checklista), 2) dzisiejszy trening w dzienniku z pozycjami do odhaczenia,
- * 3) pierwszy niedokończony dzień planu tygodnia, 4) zaproszenie do zaplanowania.
- * Zwraca { kind, label, title, sub, href }.
+ * Główny przycisk ekranu Dziś: najbliższy trening wpisany w kalendarz Dziennika – dzisiejszy z pozycjami
+ * do odhaczenia albo najwcześniejszy zaplanowany (data w przyszłości). `sessions` – treningi główne.
+ * Zwraca { kind: 'today'|'planned', session, date, title, sub } albo { kind: 'none', title, sub }.
  */
-export function todayHero({ nextSession, sessions, planStatus }, todayKey, progress) {
-  if (nextSession) {
-    const p = progress(nextSession);
-    return {
-      kind: 'next', label: nextSession.startedAt ? 'Trening w trakcie' : nextSession.date === todayKey ? 'Dzisiejszy trening' : 'Najbliższy trening',
-      title: nextSession.title || 'Trening', sub: `${p.done} z ${p.total} pozycji`, href: '#/trening',
-    };
-  }
-  const open = (sessions || []).find((s) => s.date === todayKey && progress(s).done < progress(s).total);
-  if (open) {
-    const p = progress(open);
-    return { kind: 'journal', label: 'Dziś w dzienniku', title: open.type || 'Trening', sub: `Odhaczone ${p.done} z ${p.total}`, href: '#/dziennik' };
-  }
-  for (const plan of planStatus || []) {
-    const day = plan.days.find((d) => d.done < d.total);
-    if (day) return { kind: 'plan', label: 'Następny z planu', title: day.name, sub: `${plan.name} · ${day.total - day.done} do zrobienia`, href: '#/trening' };
-  }
-  return { kind: 'none', label: 'Trening', title: 'Zaplanuj trening', sub: 'Z planu tygodnia albo biblioteki', href: '#/trening' };
+export function todayHero(sessions, todayKey, progress) {
+  const next = (sessions || [])
+    .filter((s) => s.date > todayKey || (s.date === todayKey && progress(s).done < progress(s).total))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.created || 0) - (b.created || 0))[0];
+  if (!next) return { kind: 'none', title: 'Brak zaplanowanego treningu', sub: 'Dodaj go w kalendarzu Dziennika' };
+  const p = progress(next);
+  return {
+    kind: next.date === todayKey ? 'today' : 'planned', session: next, date: next.date, title: next.type || 'Trening',
+    sub: p.total ? (p.done ? `Odhaczone ${p.done} z ${p.total}` : `${p.total} ${p.total === 1 ? 'pozycja' : p.total % 10 >= 2 && p.total % 10 <= 4 && (p.total % 100 < 12 || p.total % 100 > 14) ? 'pozycje' : 'pozycji'}`) : '',
+  };
 }

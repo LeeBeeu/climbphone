@@ -1004,3 +1004,6 @@ body.no-scroll { overflow: hidden; }
 .dz-tile strong { font-size: 15px; font-weight: 600; }
 .dz-tile small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dz-ic { width: 26px; height: 26px; flex: none; }
+.dz-hero-empty { background: var(--surface); color: var(--text); border: 1px dashed var(--border); }
+.dz-hero-empty .dz-hero-txt small, .dz-hero-empty .dz-hero-txt span { color: var(--muted); }
+.dz-hero-empty .dz-play { background: var(--surface2); color: var(--accent); }

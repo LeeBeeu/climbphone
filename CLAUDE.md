@@ -77,6 +77,10 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v54 (15.12.2026): przycisk na Dziś = najbliższy trening z kalendarza Dziennika (`todayHero(sessions, today,
+  checklistStatus)`: dzisiejszy z pozycjami do odhaczenia albo najwcześniejszy zaplanowany; bez niego – „Brak
+  zaplanowanego treningu”, obrys zamiast pomarańczu, link do Dziennika). Najbliższy trening z zakładki Trening
+  i dni planu tygodnia nie są już brane pod uwagę.
 - Wersja v53 (15.12.2026, potwierdzona na telefonie): Dziś mieści się na ekranie – logo, nazwa i data w górnym pasku zamiast napisu „Dziś”
   (`titleHtml` w mapie `routes`, `todayTitleHtml` w today.js); kafelki niższe, ikona obok tekstu.
 - Wersja v52 (15.12.2026, potwierdzona na telefonie): nowy ekran Dziś (wariant B z tablicy projektowej): nagłówek z logo i datą, trzy liczby

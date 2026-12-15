@@ -9,7 +9,7 @@ import { checklistStatus } from './exercises.js';
 import { weekKeyOf } from './plan-calc.js';
 import { weekPlanStatus, planDaysTotal, weekTotals, todayHero } from './today-calc.js';
 import { topSessions } from './journal-calc.js';
-import { sessionProgress, placeLabel } from './session-calc.js';
+import { dayLabel } from './session.js';
 import { setById as physioSet } from './physio-data.js';
 import { peopleOf, findLog } from './physio-calc.js';
 import { openJournalWith } from './journal.js';
@@ -18,9 +18,6 @@ import { openAscentForm } from './ascents.js';
 const kg = (v) => v.toFixed(1).replace('.', ',');
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dateLong = () => new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
-
-// Postęp listy: najbliższy trening (checklista) albo wpis dziennika.
-const progress = (s) => (Array.isArray(s.gear) ? sessionProgress(s) : checklistStatus(s));
 
 // Ikony kafelków (obrys w kolorze tekstu przycisku).
 const svg = (body, color = 'var(--accent)') => `<svg class="dz-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -50,11 +47,16 @@ function statsHtml(st, t) {
 }
 
 function heroHtml(st, t) {
-  const ns = st.nextSession ? { ...st.nextSession, title: st.nextSession.title || placeLabel(st.nextSession.place) } : null;
-  const h = todayHero({ nextSession: ns, sessions: topSessions(st.sessions), planStatus: weekPlanStatus(st.plans, st.planChecks, weekKeyOf(t)) }, t, progress);
-  return `<a class="dz-hero" href="${h.href}">
-    <span class="dz-hero-txt"><small>${esc(h.label)}</small><strong>${esc(h.title)}</strong><span>${esc(h.sub)}</span></span>
-    <span class="dz-play" aria-hidden="true">${h.kind === 'none' ? '＋' : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'}</span>
+  const h = todayHero(topSessions(st.sessions), t, checklistStatus);
+  if (h.kind === 'none') {
+    return `<a class="dz-hero dz-hero-empty" href="#/dziennik">
+      <span class="dz-hero-txt"><small>Najbliższy trening</small><strong>${esc(h.title)}</strong><span>${esc(h.sub)}</span></span>
+      <span class="dz-play" aria-hidden="true">＋</span></a>`;
+  }
+  const when = h.kind === 'today' ? 'Dziś' : `Najbliższy · ${dayLabel(h.date)}`;
+  return `<a class="dz-hero" href="#/dziennik">
+    <span class="dz-hero-txt"><small>${esc(when)}</small><strong>${esc(h.title)}</strong>${h.sub ? `<span>${esc(h.sub)}</span>` : ''}</span>
+    <span class="dz-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span>
   </a>`;
 }
 
