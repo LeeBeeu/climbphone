@@ -24,7 +24,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
   `normalize()` uzupełnia brakujące pola domyślnymi. Nowa kolekcja = dopisz ją do `defaults()` w store.js
   **i** do `COLLECTIONS`/`MAPS`/`SINGLES` w `app/js/sync-calc.js`, inaczej nie będzie synchronizowana.
 - Logika obliczeń w czystych modułach `*-calc.js` (bez DOM) z testami; ekrany w modułach bez `-calc`.
-- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 162 testy.
+- Testy: `npm test` (= `node --test "tests/*.test.mjs"`; samo `node --test tests/` nie działa). Ok. 163 testy.
 - Podgląd: `npm start` (= `node server.cjs`, port 5173); konfiguracja podglądu w `.claude/launch.json`.
 - Biblioteka ćwiczeń (`app/js/library-data.js`, ok. 91 ćwiczeń) – opisy **własnymi słowami**; nie kopiujemy
   treści Crimpd ani innych aplikacji (są chronione, a repozytorium jest publiczne).
@@ -77,6 +77,12 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v52 (15.12.2026): nowy ekran Dziś (wariant B z tablicy projektowej): nagłówek z logo i datą, trzy liczby
+  (waga – trend i zmiana 7 dni, tydzień – zrobione treningi i czas, plan – dni zrobione / wszystkie; `planDaysTotal`,
+  `weekTotals` w `today-calc.js`), duży przycisk `todayHero` (najbliższy trening → dzisiejszy wpis z pozycjami
+  do odhaczenia → następny dzień planu → „Zaplanuj trening”) i 6 kafelków: Zważ się (waga BT od razu), Timer,
+  Dopisz trening (`openJournalWith({})`), Dodaj przejście (`openAscentForm` w ascents.js), Fizjo, MoonBoard.
+  Karta Fizjo z przyciskami osób zniknęła z Dziś (jest kafelek; przyciski osób są w sekcji Fizjo).
 - Wersja v51 – ikona „Szczyt i postęp” (15.12.2026): góra z linią wykresu i zieloną kropką (`app/icons/icon.svg`;
   PNG 192/512 i maskowana 512 – znak w 70% na pełnym tle – wygenerowane z SVG Playwrightem). Inne propozycje logo
   na tablicy projektowej użytkownika (claude.ai). Android podmienia ikonę zainstalowanej aplikacji z opóźnieniem.

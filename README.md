@@ -32,7 +32,7 @@ app/                  ← cała aplikacja (to wgrywasz na hosting)
   css/styles.css
   js/app.js             ← nawigacja: 5 zakładek (Dziś, Trening, Dziennik, Postępy, Plany) i pasek sekcji (mapa SECTIONS)
   js/nav-calc.js        ← przycisk Wstecz: płytka historia (na dole Dziś)
-  js/today.js           ← ekran Dziś: waga, dzisiejszy trening i plan tygodnia, Fizjo (obliczenia: today-calc.js)
+  js/today.js           ← ekran Dziś: liczby (waga, tydzień, plan), przycisk treningu na dziś, kafelki akcji (obliczenia: today-calc.js)
   js/weight.js          ← Postępy → Waga (wpis, trend, cel, wykres, lista, CSV)
   js/records.js         ← Postępy → Rekordy wycen
   js/scale-bt*.js       ← waga Bluetooth AAA002 (Fitdays/Raven): odczyt (-read), dekoder (-calc), ekran testu

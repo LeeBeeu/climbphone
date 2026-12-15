@@ -9,14 +9,14 @@ const SECTIONS = [
         <li><strong>Uzupełnij profil</strong> w ⚙️ Ustawieniach: wzrost i domyślne skale wycen (drogi, bouldery).</li>
         <li><strong>Wczytaj historię</strong>: ważenia z Libry (📈 Postępy → Waga → ⬆️ Import CSV) i przejścia z 8a.nu (⚙️ Ustawienia → Import z 8a.nu).</li>
         <li><strong>Zabezpiecz dane</strong>: włącz synchronizację albo co jakiś czas zrób kopię (⚙️ Ustawienia → Kopia zapasowa). Bez tego po wyczyszczeniu przeglądarki dane znikną.</li>
-        <li><strong>Masz wagę Fitdays/Raven?</strong> Na ekranie 🏠 Dziś dotknij „📶 Odczytaj z wagi” i wybierz ją raz. Potem rano wystarczy stanąć na wadze – wynik zapisze się sam (w Chrome trzeba włączyć „Experimental Web Platform features” w chrome://flags).</li>
+        <li><strong>Masz wagę Fitdays/Raven?</strong> Na ekranie 🏠 Dziś dotknij kafelka „Zważ się” i wybierz ją raz. Potem rano wystarczy stanąć na wadze – wynik zapisze się sam (w Chrome trzeba włączyć „Experimental Web Platform features” w chrome://flags).</li>
         <li><strong>Przejrzyj 📚 Bibliotekę</strong> (📋 Plany → Biblioteka) i zapisz kilka ćwiczeń, które chcesz robić regularnie.</li>
       </ol>`,
   },
   {
     id: 'day', icon: '☀️', title: 'Codziennie rano',
     body: `
-      <p>Aplikacja otwiera się na ekranie <a href="#/dzis">🏠 Dziś</a>: waga, dzisiejszy trening i plan tygodnia, Fizjo.</p>
+      <p>Aplikacja otwiera się na ekranie <a href="#/dzis">🏠 Dziś</a>: u góry waga, treningi w tym tygodniu i postęp planu (dotknij liczby – szczegóły), pod nimi duży przycisk treningu na dziś i kafelki najczęstszych akcji: Zważ się, Timer, Dopisz trening, Dodaj przejście, Fizjo, MoonBoard.</p>
       <p><strong>Zważ się</strong> zaraz po wstaniu, po toalecie, przed jedzeniem i piciem. Z wagą Bluetooth wystarczy stanąć na niej przy otwartym ekranie Dziś; bez niej wpisz wynik w <a href="#/waga">📈 Postępy → Waga</a>.</p>
       <p>Pojedynczy pomiar skacze o 1–2 kg (woda, sól, jedzenie). Patrz na <strong>trend</strong> – to on liczy się do obciążeń na chwytotablicy i do siły względnej.</p>
       <p class="muted">Nie musisz ważyć się codziennie. 3–4 razy w tygodniu wystarczy, by trend był wiarygodny.</p>`,
@@ -122,7 +122,7 @@ const SECTIONS = [
     id: 'where', icon: '🧭', title: 'Gdzie co jest',
     body: `
       <table class="tbl help-map"><tbody>
-        <tr><td>🏠 Dziś</td><td>start: ważenie (też z wagi Bluetooth), dzisiejszy trening i plan tygodnia, Fizjo</td></tr>
+        <tr><td>🏠 Dziś</td><td>start: waga, tydzień i plan w liczbach, trening na dziś i kafelki najczęstszych akcji</td></tr>
         <tr><td>🧗 Trening</td><td>robienie treningu: 📋 najbliższy trening (checklista) · ⏱ Zwisy (timer chwytotablicy) · 🔁 Próby na ścianie · 🌙 MoonBoard · 🩺 Fizjo</td></tr>
         <tr><td>📓 Dziennik</td><td>zapis tego, co zrobiłeś: Treningi (lista, kalendarz) · Przejścia (logbook dróg i boulderów, projekty)</td></tr>
         <tr><td>📈 Postępy</td><td>⚖️ Waga (trend, wykres, cel, okresy, import z Libry) · Testy siły · Analityka · 🏆 Rekordy wycen</td></tr>

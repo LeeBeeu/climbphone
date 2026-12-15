@@ -320,6 +320,12 @@ function bindForm(form, a) {
   };
 }
 
+// Otwiera pusty formularz nowego przejścia (np. kafelek „Dodaj przejście” na ekranie Dziś) – przed przejściem do #/przejscia.
+export function openAscentForm() {
+  formOpen = true;
+  editingId = null;
+}
+
 // ---------- Widok ----------
 
 const currentSort = () => getState().settings.ascentSort || 'date_desc';
