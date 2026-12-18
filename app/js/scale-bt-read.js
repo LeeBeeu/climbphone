@@ -60,25 +60,49 @@ export const forgetDevice = () => { try { localStorage.removeItem(SCALE_KEY); } 
 export function rememberedInfo() {
   try { return JSON.parse(localStorage.getItem(SCALE_KEY) || 'null'); } catch { return null; }
 }
-/** Zapamiętana waga bez okna wyboru albo null (brak zgody, brak getDevices, nic nie zapamiętano). */
+// Dlaczego ostatnio nie udało się wziąć zapamiętanej wagi bez okna wyboru (do podpowiedzi po wyborze z listy).
+let lastMiss = null;
+
+/**
+ * Zapamiętana waga bez okna wyboru albo null (brak zgody, brak getDevices, nic nie zapamiętano).
+ * Szuka po id, a gdy Chrome nada wadze nowe id – po nazwie (np. „AAA002”); wtedy zapamiętuje nowe id.
+ */
 export async function rememberedDevice() {
   const info = rememberedInfo();
-  if (!info || !navigator.bluetooth?.getDevices) return null;
+  lastMiss = null;
+  if (!info) { lastMiss = 'none'; return null; }
+  if (!navigator.bluetooth?.getDevices) { lastMiss = 'no-getdevices'; return null; }
   try {
     const list = await navigator.bluetooth.getDevices();
-    return list.find((d) => d.id === info.id) || null;
-  } catch { return null; }
+    const byName = list.filter((d) => d.name && (d.name === info.name || (!info.name && d.name.startsWith('AAA'))));
+    const found = list.find((d) => d.id === info.id) || (byName.length === 1 ? byName[0] : null);
+    if (found && found.id !== info.id) rememberDevice(found);
+    if (!found) lastMiss = list.length ? 'other-id' : 'empty';
+    return found || null;
+  } catch { lastMiss = 'error'; return null; }
 }
+
+// Podpowiedź po wyborze wagi z listy: co zrobić, żeby następnym razem nie wybierać.
+const MISS_HINT = {
+  'no-getdevices': 'Żeby nie wybierać wagi codziennie: w Chrome wpisz chrome://flags, włącz „Web Bluetooth new permissions backend” i uruchom Chrome ponownie.',
+  empty: 'Chrome nie zapamiętał zgody na wagę. Sprawdź w chrome://flags, czy „Web Bluetooth new permissions backend” jest włączone (Enabled), i uruchom Chrome ponownie.',
+  'other-id': 'Chrome widział wagę pod innym identyfikatorem – zapamiętałem nowy, następnym razem powinno pójść bez wybierania.',
+  error: 'Chrome nie podał zapamiętanych urządzeń – spróbuj ponownie uruchomić Chrome.',
+};
 
 /**
  * Waga do nasłuchu: zapamiętana (bez okna wyboru), a gdy jej brak i `allowPick` – okno wyboru (wymaga dotknięcia
- * przycisku). Zwraca urządzenie albo null; anulowanie wyboru rzuca NotFoundError.
+ * przycisku). Zwraca urządzenie albo null; anulowanie wyboru rzuca NotFoundError. Po wyborze z listy
+ * `getScale.hint` mówi, dlaczego trzeba było wybierać (gdy waga była już zapamiętana).
  */
 export async function getScale({ allowPick = true } = {}) {
+  getScale.hint = '';
   const known = await rememberedDevice();
   if (known || !allowPick) return known;
+  const miss = lastMiss;
   const device = await chooseDevice({ filters: [{ namePrefix: 'AAA' }] });
   rememberDevice(device);
+  getScale.hint = MISS_HINT[miss] || '';
   return device;
 }
 

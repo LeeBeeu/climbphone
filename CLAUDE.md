@@ -77,6 +77,10 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v55 (18.12.2026): waga bez codziennego wybierania – `rememberedDevice` szuka po id, a gdy Chrome nada wadze
+  nowe id, po nazwie (jedno urządzenie o tej nazwie) i zapamiętuje nowe id. Gdy mimo to trzeba wybrać z listy,
+  `getScale.hint` mówi dlaczego (brak getDevices → flaga „Web Bluetooth new permissions backend”; pusta lista →
+  Chrome nie zapamiętał zgody) i podpowiedź zostaje przy komunikatach ważenia (`hint` w scale-weigher.js).
 - Wersja v54 (15.12.2026): przycisk na Dziś = najbliższy trening z kalendarza Dziennika (`todayHero(sessions, today,
   checklistStatus)`: dzisiejszy z pozycjami do odhaczenia albo najwcześniejszy zaplanowany; bez niego – „Brak
   zaplanowanego treningu”, obrys zamiast pomarańczu, link do Dziennika). Najbliższy trening z zakładki Trening

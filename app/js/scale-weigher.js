@@ -24,7 +24,8 @@ export function createWeigher({ onStatus, onValue, canSave = () => true, onChang
   let timer = null;
   let lastSaved = null; // waga powtarza wynik końcowy kilka razy – zapisujemy raz
   let pendingFat = null; // { id, kg } – zapisany pomiar czeka na ramkę impedancji
-  const status = (text, undoId) => onStatus(text ? { text, undoId } : null);
+  let hint = ''; // dlaczego trzeba było wybrać wagę z listy – zostaje przy komunikatach do końca ważenia
+  const status = (text, undoId) => onStatus(text ? { text: hint && !text.startsWith('Cofnięto') ? `${text} ${hint}` : text, undoId } : null);
 
   function end() {
     stop?.();
@@ -76,6 +77,7 @@ export function createWeigher({ onStatus, onValue, canSave = () => true, onChang
     let device;
     try {
       device = await getScale({ allowPick: !auto });
+      hint = getScale.hint ? `ℹ️ ${getScale.hint}` : '';
     } catch (e) {
       if (e.name !== 'NotFoundError') status(`Bluetooth: ${e.message}`);
       return;
