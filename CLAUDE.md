@@ -77,7 +77,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v56 (19.12.2026, w przygotowaniu – konektor jeszcze niewdrożony): konektor dla Claude (serwer MCP) w `functions/`
+- Wersja v56 (19.12.2026, opublikowana; konektor czeka na wdrożenie przez użytkownika): konektor dla Claude (serwer MCP) w `functions/`
   (Firebase Cloud Functions, region europe-central2, wymaga planu Blaze; instrukcja `docs/konektor-claude.md`).
   Narzędzia: get_profile, list_trainings, list_ascents, get_weight, list_strength_tests, list_checkins, get_plans,
   plan_training, update/delete_planned_training (tylko przyszłe, bez odhaczeń). Czyta/zapisuje `users/{uid}/records`
