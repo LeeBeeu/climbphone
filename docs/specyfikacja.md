@@ -52,6 +52,7 @@ Aplikacja ma być osobistym narzędziem wspinacza. Łączy notowanie masy ciała
 | Przejścia | Drogi i bouldery w modelu 8a.nu: rejon, sektor, styl (OS, Flash, RP, wędka, próba), próby, ocena, soft/hard, FA, charakter drogi; import z 8a.nu; logbook z sortowaniem po dacie i trudności; scorecard i piramida wycen | Etap 4: drogi w skałach 🟡 (brak GPS i zdjęć) |
 | Testy | Pięć stałych testów siły: max zwis 10 s na 20 mm, podciągnięcie z obciążeniem (1 powt.), max podciągnięć, zwis na czas na 20 mm, czas ARC; opis wykonania, wynik z % MC, rekordy, wykres postępu, historia z edycją | Etap 3: testy ✅ |
 | Plany | Plany tygodniowe z dniami i ćwiczeniami do odhaczania, dwa szablony, edytor szablonu i pojedynczego tygodnia, pula treningów w dowolny dzień, fazy tygodni, objętość, tygodniowy check-in; link do Analityki | Etap 3 ✅: plan, check-in, analityka |
+| Konektor dla Claude | Claude (claude.ai, aplikacja Claude) czyta treningi, przejścia, wagę, testy, check-iny i plany oraz zapisuje zaplanowane treningi do kalendarza Dziennika (🤖 Claude); serwer MCP w Firebase Cloud Functions, token w nagłówku | v56, [konektor-claude.md](konektor-claude.md) |
 | Ustawienia | Skale wycen, ustawienia trendu wagi, kopia zapasowa, import z 8a.nu, instalacja | NF-08 ✅ |
 
 ## Etapy

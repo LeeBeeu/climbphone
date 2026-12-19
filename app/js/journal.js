@@ -293,7 +293,7 @@ function listHtml(all) {
       <li class="item ${planned ? 'planned' : ''}">
         <div class="item-main">
           <div class="item-title">${esc(s.type)} ${badge}</div>
-          <div class="item-sub">${fmtDate(s.date)} · ${fmtMinutes(Number(s.duration) || 0)}${s.rpe ? ` · RPE ${s.rpe}` : ''}</div>
+          <div class="item-sub">${fmtDate(s.date)} · ${fmtMinutes(Number(s.duration) || 0)}${s.rpe ? ` · RPE ${s.rpe}` : ''}${s.source === 'claude' ? ' · 🤖\u00a0Claude' : ''}</div>
           ${hangLoadHtml(s.hang_load)}
           ${s.hang_sets?.length ? `<div class="item-sub">Serie: ${esc(fmtSets(s.hang_sets))}</div>` : ''}
           ${exercisesHtml(s, checkable, partsOf(all, s.id))}

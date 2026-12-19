@@ -77,6 +77,15 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v56 (19.12.2026, w przygotowaniu – konektor jeszcze niewdrożony): konektor dla Claude (serwer MCP) w `functions/`
+  (Firebase Cloud Functions, region europe-central2, wymaga planu Blaze; instrukcja `docs/konektor-claude.md`).
+  Narzędzia: get_profile, list_trainings, list_ascents, get_weight, list_strength_tests, list_checkins, get_plans,
+  plan_training, update/delete_planned_training (tylko przyszłe, bez odhaczeń). Czyta/zapisuje `users/{uid}/records`
+  jak synchronizacja (`device: 'claude-connector'`, trening `source: 'claude'` → w Dzienniku „🤖 Claude”).
+  Autoryzacja: stały token w nagłówku `Authorization: Bearer` (sekrety MCP_TOKEN, MCP_UID w Secret Manager – nigdy w repo).
+  Logika w `functions/calc.js` (testy `tests/mcp-calc.test.mjs`), serwer `functions/server.js` (test z klientem MCP
+  `tests/mcp-server.test.mjs`, pomijany bez `functions/node_modules`). Wdraża użytkownik z Cloud Shell
+  (`npx firebase-tools deploy --only functions`). Następnie: wejście REST w formacie Muse na tej samej logice.
 - Wersja v55 (18.12.2026): waga bez codziennego wybierania – `rememberedDevice` szuka po id, a gdy Chrome nada wadze
   nowe id, po nazwie (jedno urządzenie o tej nazwie) i zapamiętuje nowe id. Gdy mimo to trzeba wybrać z listy,
   `getScale.hint` mówi dlaczego (brak getDevices → flaga „Web Bluetooth new permissions backend”; pusta lista →

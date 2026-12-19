@@ -74,6 +74,8 @@ app/                  ← cała aplikacja (to wgrywasz na hosting)
   js/sync-calc.js       ← rekordy, wykrywanie zmian i łączenie (bez Firebase, testowane)
   js/firebase-config.js ← klucze projektu Firebase (null = synchronizacja wyłączona)
 server.cjs            ← lokalny serwer do podglądu
+functions/            ← konektor dla Claude (serwer MCP w Firebase Cloud Functions) – docs/konektor-claude.md
+firebase.json         ← konfiguracja wdrożenia funkcji (firebase deploy --only functions)
 docs/specyfikacja.md  ← specyfikacja funkcjonalna i etapy
 tests/                ← testy obliczeń (npm test)
 data/8a-ascents.json  ← Twoje przejścia pobrane z 8a.nu (nie trafia na hosting)
