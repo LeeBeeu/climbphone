@@ -77,7 +77,7 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
-- Wersja v57 (24.12.2026): bloki zwisów w treningu. Dziennik: grupa „⏱ Zwisy z timerem” w wyborze ćwiczeń
+- Wersja v57 (24.12.2026, potwierdzona na telefonie): bloki zwisów w treningu. Dziennik: grupa „⏱ Zwisy z timerem” w wyborze ćwiczeń
   (dowolny protokół albo konkretny – wbudowany/własny), można dodać wiele razy (bez blokady powtórzeń); pozycja
   `{ text: '⏱ nazwa', tool: 'timer', preset: id }` (`timerItem` w journal-calc.js, `preset` zachowuje `cleanItems`;
   z biblioteki `preset: 'lib-<id>'`). ▶ Timer (`data-runtimer`, `runTimerFor`) wybiera protokół i otwiera timer.
