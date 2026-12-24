@@ -64,20 +64,36 @@ export function openItemsFor(parent, tool) {
 }
 
 /**
- * Gdzie dołączyć świeżo zapisaną sesję bez pytania: trening z tego dnia z otwartą pozycją dla tego narzędzia
- * (jawne `tool` ma pierwszeństwo, dopasowanie tekstu tylko gdy jednoznaczne). { parentId, index } albo null.
+ * Gdzie dołączyć świeżo zapisaną sesję bez pytania: trening z tego dnia z otwartą pozycją dla tego narzędzia.
+ * Pozycje z jawnym `tool` mają pierwszeństwo: najpierw ta z tym samym protokołem timera (`preset` = `preset_id`
+ * sesji), potem pierwsza w kolejności treningu (kilka bloków zwisów odhacza się po kolei). Dopasowanie
+ * samego tekstu (np. „Max zwisy”) tylko gdy jednoznaczne. { parentId, index } albo null.
  */
 export function autoTarget(sessions, child, tool = sessionTool(child)) {
   if (!tool) return null;
   const hits = [];
   for (const p of attachTargets(sessions, child)) {
     (p.items || []).forEach((x, i) => {
-      if (x.done === false && !x.part && itemTool(x) === tool) hits.push({ parentId: p.id, index: i, explicit: x.tool === tool });
+      if (x.done === false && !x.part && itemTool(x) === tool) {
+        hits.push({
+          parentId: p.id, index: i, explicit: x.tool === tool,
+          same: !!x.preset && x.preset === child.preset_id,
+          ord: Number.isFinite(x.ord) ? x.ord : 1000 + i,
+        });
+      }
     });
   }
-  const explicit = hits.find((h) => h.explicit);
-  if (explicit) return { parentId: explicit.parentId, index: explicit.index };
-  return hits.length === 1 ? { parentId: hits[0].parentId, index: hits[0].index } : null;
+  const explicit = hits.filter((h) => h.explicit)
+    .sort((a, b) => Number(b.same) - Number(a.same) || a.ord - b.ord);
+  const pick = explicit[0] || (hits.length === 1 ? hits[0] : null);
+  return pick ? { parentId: pick.parentId, index: pick.index } : null;
+}
+
+/** Pozycja treningu „blok zwisów” z wybranym protokołem timera (albo bez – dowolny protokół). */
+export function timerItem(preset, ord) {
+  return preset
+    ? { text: `⏱ ${preset.name}`, done: false, tool: 'timer', preset: preset.id, ord }
+    : { text: TOOLS.timer.label, done: false, tool: 'timer', ord };
 }
 
 /** Krótki opis sesji jako pozycji treningu. */

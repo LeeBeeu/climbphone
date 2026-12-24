@@ -167,7 +167,7 @@ export function renderSession(view) {
     const exOf = (i) => (i.exId ? exs.find((e) => e.id === i.exId) : null);
     // Do timera: ćwiczenie z protokołem albo pozycja „Timer: …” z nazwą protokołu.
     const presets = [...BUILTIN, ...st.timerPresets];
-    const timerOf = (i) => (exOf(i)?.kind === 'timer' ? { ex: exOf(i) } : (() => { const p = matchPreset(i.text, presets); return p ? { preset: p.id } : null; })());
+    const timerOf = (i) => (i.preset && presets.some((p) => p.id === i.preset) ? { preset: i.preset } : exOf(i)?.kind === 'timer' ? { ex: exOf(i) } : (() => { const p = matchPreset(i.text, presets); return p ? { preset: p.id } : null; })());
     const week = weekKeyOf(ns.date);
     const sources = planSources(st.plans, week);
     const workouts = allWorkouts(st.workouts);
@@ -216,7 +216,7 @@ export function renderSession(view) {
                 <input type="checkbox" data-done="${it.id}" ${it.done ? 'checked' : ''} ${it.skipped ? 'disabled' : ''}>
                 <span>${esc(it.text)}${it.skipped ? ' <small class="muted">(pominięte)</small>' : ''}</span></label>`
               : `<span class="ns-num">${idx + 1}.</span><span class="ns-text">${esc(it.text)}</span>`}
-              ${live && timerOf(it) && !it.skipped ? `<button class="icon" data-timer="${it.id}" aria-label="Uruchom w timerze">⏱</button>` : ''}
+              ${live && timerOf(it) && !it.skipped ? `<button class="btn small" data-timer="${it.id}">▶ Timer</button>` : ''}
               <button class="icon" data-more="${it.id}" aria-label="Zmień" aria-expanded="${open}">${live ? '⋯' : '✏️'}</button>
             </div>
             ${open ? `
@@ -237,10 +237,11 @@ export function renderSession(view) {
         <h3>＋ Dodaj</h3>
         ${picker ? pickerHtml(ns, exs) : `
         <button class="btn primary" id="openPicker">📚 Wybierz ćwiczenia z biblioteki</button>
-        <label class="field"><span>Cały dzień z planu albo gotowy trening</span>
+        <label class="field"><span>Dzień z planu, gotowy trening albo blok zwisów</span>
           <select id="addSrc">
             <option value="">– wybierz –</option>
             ${sources.length ? `<optgroup label="Plan tygodnia ${week.split('-W')[1]}">${sources.map((x) => `<option value="plan:${esc(x.value)}">${esc(x.label)} (${x.count})</option>`).join('')}</optgroup>` : ''}
+            <optgroup label="⏱ Blok zwisów z timerem">${presets.map((p) => `<option value="tm:${esc(p.id)}">⏱ ${esc(p.name)}</option>`).join('')}</optgroup>
             <optgroup label="Treningi z biblioteki">${workouts.map((w) => `<option value="wk:${esc(w.id)}">${esc(w.name)}</option>`).join('')}</optgroup>
           </select></label>
         <button class="btn" id="addSel">＋ Dodaj</button>`}
@@ -427,6 +428,10 @@ export function renderSession(view) {
         } else if (kind === 'wk') {
           const w = allWorkouts(s.workouts).find((x) => x.id === ref);
           if (w) { list = itemsFromWorkout(w, exs, uid); if (!n.title) n.title = w.name; }
+        } else if (kind === 'tm') {
+          // Blok zwisów: można dodać kilka razy i przeplatać z innymi ćwiczeniami (↑↓ w ✏️).
+          const p = [...BUILTIN, ...s.timerPresets].find((x) => x.id === ref);
+          if (p) list = [{ id: uid(), text: `⏱ ${p.name}`, done: false, preset: p.id }];
         } else if (kind === 'ex') {
           const e = exs.find((x) => x.id === ref);
           if (e) list = [itemFromExercise(e, uid)];

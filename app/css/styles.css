@@ -866,7 +866,13 @@ a.icon { text-decoration: none; display: inline-grid; place-items: center; }
 .ns-card { padding-top: 4px; padding-bottom: 4px; }
 .ns-card .ns-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .jl-row { display: flex; align-items: center; gap: 8px; }
-.jl-row .jl-line { flex: 1; }
+.jl-row .jl-line { flex: 1; min-width: 0; }
+/* Wpis w Dzienniku: ikony w prawym górnym rogu, pozycje treningu na pełną szerokość karty. */
+.jl-item { position: relative; display: block; }
+.jl-item > .item-actions { position: absolute; top: 8px; right: 8px; }
+.jl-item .item-title, .jl-item .item-title + .item-sub { padding-right: calc(var(--acts, 2) * 38px); }
+/* ▶ Timer / ▶ Ćwicz przy pozycji: mały, żeby tekst pozycji miał miejsce na wąskim ekranie. */
+.jl-row .btn.small { flex: none; padding: 4px 10px; min-height: 0; font-size: 13px; white-space: nowrap; }
 #tickAll { align-self: flex-start; margin-bottom: 6px; }
 .rem-banner { border-left: 4px solid var(--accent); }
 .rem-banner p { margin: 4px 0 8px; }

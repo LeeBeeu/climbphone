@@ -77,6 +77,14 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v57 (24.12.2026): bloki zwisów w treningu. Dziennik: grupa „⏱ Zwisy z timerem” w wyborze ćwiczeń
+  (dowolny protokół albo konkretny – wbudowany/własny), można dodać wiele razy (bez blokady powtórzeń); pozycja
+  `{ text: '⏱ nazwa', tool: 'timer', preset: id }` (`timerItem` w journal-calc.js, `preset` zachowuje `cleanItems`;
+  z biblioteki `preset: 'lib-<id>'`). ▶ Timer (`data-runtimer`, `runTimerFor`) wybiera protokół i otwiera timer.
+  `autoTarget`: najpierw blok z tym samym protokołem (`preset_id` sesji), potem pierwszy otwarty wg `ord`.
+  Ikony wpisu w Dzienniku w prawym górnym rogu (`.jl-item`, `--acts`), pozycje na pełną szerokość, mały ▶ Timer.
+  Trening → Najbliższy trening: „⏱ Blok zwisów z timerem” w „Dzień z planu, gotowy trening albo blok zwisów”
+  (`tm:id`, pozycja z `preset`), w checkliście przycisk „▶ Timer” zamiast ikony ⏱.
 - Wersja v56 (19.12.2026, opublikowana; konektor czeka na wdrożenie przez użytkownika): konektor dla Claude (serwer MCP) w `functions/`
   (Firebase Cloud Functions, region europe-central2, wymaga planu Blaze; instrukcja `docs/konektor-claude.md`).
   Narzędzia: get_profile, list_trainings, list_ascents, get_weight, list_strength_tests, list_checkins, get_plans,

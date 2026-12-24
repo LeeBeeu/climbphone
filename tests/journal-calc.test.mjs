@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ascentsByDate, ascentsSummary } from '../app/js/journal-calc.js';
+import { autoTarget, attachSession, timerItem } from '../app/js/journal-calc.js';
+import { cleanItems } from '../app/js/exercises.js';
 
 test('przejścia dnia: grupowanie i krótki opis od najtrudniejszego', () => {
   const a = [
@@ -96,4 +98,32 @@ test('drogi w treningu: pozycje → Przejścia, odhaczanie, usuwanie, ta sama na
   assert.deepEqual([asc[1].date, asc[1].style, asc[1].rating], ['2026-12-13', 'RP', 3]);
   // Usunięty trening usuwa swoje przejścia, cudzych nie rusza.
   assert.deepEqual(syncSessionAscents(asc, null, 's1').map((a) => a.id), ['z']);
+});
+
+test('kilka bloków zwisów w treningu: odhaczają się po kolei, najpierw ten z tym samym protokołem', () => {
+  const day = '2026-12-24';
+  const parent = {
+    id: 'p', date: day, type: 'Chwytotablica', items: [
+      timerItem({ id: 'b-max', name: 'Max hangs 10 s' }, 3),
+      { text: 'Bouldery', done: false, ord: 2 },
+      timerItem(null, 1),
+    ],
+  };
+  assert.deepEqual(parent.items[0], { text: '⏱ Max hangs 10 s', done: false, tool: 'timer', preset: 'b-max', ord: 3 });
+  assert.equal(cleanItems(parent.items)[0].preset, 'b-max', 'protokół zostaje po zapisie');
+
+  // Sesja z innym protokołem → pierwszy blok w kolejności treningu (ord 1).
+  const s1 = { id: 'c1', date: day, hang_sets: [{}], preset_id: 'b-repeaters' };
+  const sessions = [parent, s1];
+  assert.deepEqual(autoTarget(sessions, s1), { parentId: 'p', index: 2 });
+  attachSession(sessions, 'c1', 'p', 2);
+  // Następna sesja → kolejny otwarty blok.
+  const s2 = { id: 'c2', date: day, hang_sets: [{}], preset_id: 'b-repeaters' };
+  sessions.push(s2);
+  assert.deepEqual(autoTarget(sessions, s2), { parentId: 'p', index: 0 });
+
+  // Blok z tym samym protokołem ma pierwszeństwo przed wcześniejszym.
+  const p2 = { id: 'q', date: day, items: [timerItem(null, 0), timerItem({ id: 'b-max', name: 'Max' }, 5)] };
+  const s3 = { id: 'c3', date: day, hang_sets: [{}], preset_id: 'b-max' };
+  assert.deepEqual(autoTarget([p2, s3], s3), { parentId: 'q', index: 1 });
 });

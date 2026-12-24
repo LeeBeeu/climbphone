@@ -79,6 +79,7 @@ export function cleanItems(list) {
       // Sesja dołączona (timer, próby…) i narzędzie, na które pozycja czeka – zob. journal-calc.js.
       ...(typeof x.part === 'string' && x.part ? { part: x.part, ...(x.added ? { added: true } : {}) } : {}),
       ...(typeof x.tool === 'string' && x.tool ? { tool: x.tool } : {}),
+      ...(typeof x.preset === 'string' && x.preset ? { preset: x.preset } : {}), // protokół timera dla bloku zwisów
       // Droga / boulder wpisany w treningu (trafia do Przejść – syncSessionAscents w journal-calc.js).
       ...(x.asc && typeof x.asc.id === 'string' && x.asc.grade ? { asc: { ...x.asc } } : {}) }))
     // Pozycje o tej samej nazwie są dozwolone (np. kilka dróg 6b+ OS).

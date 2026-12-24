@@ -11,13 +11,29 @@ import {
 } from './exercises.js';
 
 const STATUS_TEXT = { planned: 'zaplanowany', done: 'zrobiony', partial: 'częściowo odhaczony', todo: 'nieodhaczony' };
-import { findExercise, journalExerciseFrom, allExercises } from './library-calc.js';
+import { findExercise, journalExerciseFrom, allExercises, timerPresetFrom } from './library-calc.js';
+import { BUILTIN as TIMER_BUILTIN, selectTimerPreset } from './timer.js';
 import { planSources, journalFromPlan } from './session-calc.js';
 import { SETS as PHYSIO_SETS, setById as physioSet } from './physio-data.js';
 import {
   ascentsByDate, ascentsSummary, topSessions, partsOf, TOOLS, itemTool, sessionTool, attachTargets, openItemsFor,
-  attachSession, detachSession, ascItemText, syncSessionAscents,
+  attachSession, detachSession, ascItemText, syncSessionAscents, timerItem,
 } from './journal-calc.js';
+
+// Protokoły timera do wyboru przy bloku zwisów (wbudowane i własne).
+const timerPresets = () => [...TIMER_BUILTIN, ...getState().timerPresets.filter((p) => !TIMER_BUILTIN.some((b) => b.id === p.id))];
+
+// ▶ Timer przy bloku zwisów: wybiera zapisany protokół (z biblioteki – tworzy go, jak „Uruchom w timerze”).
+function runTimerFor(item) {
+  const id = item?.preset;
+  if (id && !timerPresets().some((p) => p.id === id) && id.startsWith('lib-')) {
+    const st = getState();
+    const preset = timerPresetFrom(findExercise(id.slice(4), st.customExercises) || {});
+    if (preset) update((s) => { s.timerPresets.push(preset); });
+  }
+  if (id) selectTimerPreset(id);
+  location.hash = '#/timer';
+}
 import { gradeIndex, SYSTEMS, STYLES } from './grades.js';
 
 // Przejścia z logbooka przy treningu z tego samego dnia (jedna linia na dzień, przy najnowszym treningu).
@@ -58,6 +74,7 @@ function exercisesHtml(s, checkable, parts = []) {
     if (part) return line + partHtml(part);
     // Pozycja czeka na sesję z narzędzia (dziś): od razu przycisk, zapis z timera odhaczy ją sam.
     const tool = x.done === false && s.date === today() ? itemTool(x) : null;
+    if (tool === 'timer') return `<div class="jl-row">${line}<button type="button" class="btn small" data-runtimer="${s.id}|${i}">${TOOLS.timer.button}</button></div>`;
     return tool ? `<div class="jl-row">${line}<a class="btn small" href="${TOOLS[tool].href}">${TOOLS[tool].button}</a></div>` : line;
   };
   const linked = new Set((s.items || []).map((x) => x.part).filter(Boolean));
@@ -178,7 +195,10 @@ function formHtml(s) {
           <option value="">+ Dodaj ćwiczenie…</option>
           ${pickerGroups.map((g) => `<optgroup label="${esc(g.label)}">${g.options.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</optgroup>`).join('')}
           <option value="__new">Inne ćwiczenie…</option>
-          <optgroup label="⏱ Zapisze się samo (sesja dołączy się do treningu)">${Object.entries(TOOLS).map(([k, t]) => `<option value="tool:${k}">${esc(t.label)}</option>`).join('')}</optgroup>
+          <optgroup label="⏱ Zwisy z timerem (blok odhaczy się po zapisie w timerze)">
+            <option value="tool:timer">⏱ Zwisy – dowolny protokół</option>
+            ${timerPresets().map((p) => `<option value="tool:timer:${esc(p.id)}">⏱ ${esc(p.name)}</option>`).join('')}</optgroup>
+          <optgroup label="⏱ Zapisze się samo (sesja dołączy się do treningu)">${Object.entries(TOOLS).filter(([k]) => k !== 'timer').map(([k, t]) => `<option value="tool:${k}">${esc(t.label)}</option>`).join('')}</optgroup>
           <optgroup label="🩺 Fizjo (zestaw jako punkt treningu)">${PHYSIO_SETS.map((p) => `<option value="physio:${p.id}">${p.icon} ${esc(p.name)}</option>`).join('')}</optgroup>
         </select>
       </label>
@@ -290,7 +310,7 @@ function listHtml(all) {
     const badge = planned ? '<span class="badge plan">📅 zaplanowany</span>'
       : st.open ? `<span class="badge todo">do odhaczenia ${st.done}/${st.total}</span>` : '';
     html += `
-      <li class="item ${planned ? 'planned' : ''}">
+      <li class="item jl-item ${planned ? 'planned' : ''}" style="--acts:${2 + (attachTargets(all, s).length ? 1 : 0) + (!planned && s.date === todayKey ? 1 : 0)}">
         <div class="item-main">
           <div class="item-title">${esc(s.type)} ${badge}</div>
           <div class="item-sub">${fmtDate(s.date)} · ${fmtMinutes(Number(s.duration) || 0)}${s.rpe ? ` · RPE ${s.rpe}` : ''}${s.source === 'claude' ? ' · 🤖\u00a0Claude' : ''}</div>
@@ -425,6 +445,10 @@ export function renderJournal(view) {
       toast('Dołączono do treningu');
       render();
     });
+    view.querySelectorAll('[data-runtimer]').forEach((b) => b.addEventListener('click', () => {
+      const [id, i] = b.dataset.runtimer.split('|');
+      runTimerFor(getState().sessions.find((x) => x.id === id)?.items?.[Number(i)]);
+    }));
     view.querySelectorAll('[data-detach]').forEach((b) => b.addEventListener('click', (e) => {
       e.preventDefault();
       update((s) => {
@@ -516,10 +540,13 @@ export function renderJournal(view) {
       let libSets = null; // domyślne serie z biblioteki, gdy ćwiczenia nie było jeszcze w dzienniku
       if (val.startsWith('tool:')) {
         // Pozycja czekająca na sesję z timera / prób / MoonBoard – po zapisie tam odhaczy się sama.
-        const tool = val.slice(5);
+        // Kilka bloków zwisów można przeplatać z innymi ćwiczeniami – każdy jest osobną pozycją.
+        const [tool, presetId] = val.slice(5).split(':');
         if (!TOOLS[tool]) return;
-        if (draftItems.some((x) => x.tool === tool)) return toast('Ta pozycja już jest na liście');
-        draftItems.push({ text: TOOLS[tool].label, done: false, tool, ord: nextOrd(draftEx, draftItems) });
+        const ord = nextOrd(draftEx, draftItems);
+        draftItems.push(tool === 'timer'
+          ? timerItem(presetId ? timerPresets().find((p) => p.id === presetId) : null, ord)
+          : { text: TOOLS[tool].label, done: false, tool, ord });
         return draw();
       }
       if (val.startsWith('physio:')) {
@@ -541,7 +568,7 @@ export function renderJournal(view) {
         if (lib.kind !== 'sets') {
           // Bez serii (timer, czas, na ścianie): dopisujemy linię do notatki.
           const text = `${lib.name} – ${lib.dose}`;
-          draftItems.push({ text, done: false, ...(lib.kind === 'timer' ? { tool: 'timer' } : {}), ord: nextOrd(draftEx, draftItems) });
+          draftItems.push({ text, done: false, ...(lib.kind === 'timer' ? { tool: 'timer', preset: `lib-${lib.id}` } : {}), ord: nextOrd(draftEx, draftItems) });
           return draw();
         }
         name = lib.name;
