@@ -10,6 +10,8 @@ import {
 } from './session-calc.js';
 import { selectTimerPreset, BUILTIN } from './timer.js';
 import { openJournalWith } from './journal.js';
+import { openPicker } from './picker.js';
+import { pickerEntries } from './picker-calc.js';
 
 const all = () => allExercises(getState().customExercises);
 const DAY_MS = 86_400_000;
@@ -236,7 +238,7 @@ export function renderSession(view) {
       <section class="card">
         <h3>＋ Dodaj</h3>
         ${picker ? pickerHtml(ns, exs) : `
-        <button class="btn primary" id="openPicker">📚 Wybierz ćwiczenia z biblioteki</button>
+        <button class="btn primary" id="openPicker">+ Dodaj ćwiczenie…</button>
         <label class="field"><span>Dzień z planu, gotowy trening albo blok zwisów</span>
           <select id="addSrc">
             <option value="">– wybierz –</option>
@@ -389,7 +391,33 @@ export function renderSession(view) {
     }));
 
     // Wybór wielu ćwiczeń naraz
-    $('#openPicker')?.addEventListener('click', () => { picker = { selected: new Set(), q: '', cat: '' }; render(); $('#pickQ')?.focus(); });
+    // Panel wyboru jak w Dzienniku (szukaj, ★ ulubione, najczęstsze); pozycje dochodzą od razu.
+    $('#openPicker')?.addEventListener('click', () => {
+      const st = getState();
+      openPicker({
+        entries: pickerEntries({ sessions: st.sessions, custom: st.customExercises, timerPresets: [...BUILTIN, ...st.timerPresets] }),
+        sessions: st.sessions,
+        title: 'Dodaj do treningu',
+        onPick: (val) => {
+          let ok = false;
+          save((n, s) => {
+            const exs = allExercises(s.customExercises);
+            let it = null;
+            if (val.startsWith('lib:')) { const e = exs.find((x) => x.id === val.slice(4)); if (e) it = itemFromExercise(e, uid); }
+            else if (val.startsWith('tool:timer:')) {
+              const p = [...BUILTIN, ...s.timerPresets].find((x) => x.id === val.slice(11));
+              if (p) it = { id: uid(), text: `⏱ ${p.name}`, done: false, preset: p.id };
+            } else if (val === 'tool:timer') it = { id: uid(), text: '⏱ Zwisy z timerem', done: false };
+            else {
+              const text = val === '__new' ? prompt('Nazwa ćwiczenia:')?.trim() : val.replace(/^name:/, '');
+              if (text) it = itemFromText(text, exs, uid);
+            }
+            if (it) { n.items.push(it); ok = true; }
+          });
+          return ok;
+        },
+      });
+    });
     if (picker) {
       bindPicker($, $$);
       $('#pickCancel').addEventListener('click', () => { picker = null; render(); });

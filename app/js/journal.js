@@ -6,7 +6,7 @@ import {
 import { weekKeyOf, shiftWeek } from './plan-calc.js';
 import { fmtAdded, fmtSets, bodyWeightOn, effortOptions } from './load-calc.js';
 import {
-  exerciseCatalog, lastExercise, cleanExercises, exPct, fmtExSets, bestExSet, exKey, journalPickerGroups,
+  exerciseCatalog, lastExercise, cleanExercises, exPct, fmtExSets, bestExSet, exKey,
   checklistStatus, performedSessions, cleanItems, isPlanned, syncPlanChecks, sessionStatus, entryOrder, nextOrd, moveEntry,
 } from './exercises.js';
 
@@ -15,6 +15,8 @@ import { findExercise, journalExerciseFrom, allExercises, timerPresetFrom } from
 import { BUILTIN as TIMER_BUILTIN, selectTimerPreset } from './timer.js';
 import { planSources, journalFromPlan } from './session-calc.js';
 import { SETS as PHYSIO_SETS, setById as physioSet } from './physio-data.js';
+import { openPicker } from './picker.js';
+import { pickerEntries } from './picker-calc.js';
 import {
   ascentsByDate, ascentsSummary, topSessions, partsOf, TOOLS, itemTool, sessionTool, attachTargets, openItemsFor,
   attachSession, detachSession, ascItemText, syncSessionAscents, timerItem,
@@ -164,7 +166,6 @@ const sumMinutes = (list) => list.reduce((t, s) => t + (Number(s.duration) || 0)
 
 function formHtml(s) {
   const types = SESSION_TYPES.includes(s.type) ? SESSION_TYPES : [...SESSION_TYPES, s.type];
-  const pickerGroups = journalPickerGroups(getState().sessions, getState().customExercises);
   return `
     <form class="card" id="form">
       <h2>${editingId ? 'Edytuj trening' : 'Nowy trening'}</h2>
@@ -190,18 +191,7 @@ function formHtml(s) {
         <a class="btn ghost small" href="#/biblioteka">📚 Opisy</a></div>
       <p class="hint" id="planHint" hidden>📅 Data w przyszłości – trening zaplanowany. Po wykonaniu odhacz ćwiczenia (tu albo prosto na liście), a jeśli treningu nie było – usuń wpis.</p>
       <div id="exList"></div>
-      <label class="field"><span class="sr-only">Dodaj ćwiczenie</span>
-        <select id="exPick">
-          <option value="">+ Dodaj ćwiczenie…</option>
-          ${pickerGroups.map((g) => `<optgroup label="${esc(g.label)}">${g.options.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</optgroup>`).join('')}
-          <option value="__new">Inne ćwiczenie…</option>
-          <optgroup label="⏱ Zwisy z timerem (blok odhaczy się po zapisie w timerze)">
-            <option value="tool:timer">⏱ Zwisy – dowolny protokół</option>
-            ${timerPresets().map((p) => `<option value="tool:timer:${esc(p.id)}">⏱ ${esc(p.name)}</option>`).join('')}</optgroup>
-          <optgroup label="⏱ Zapisze się samo (sesja dołączy się do treningu)">${Object.entries(TOOLS).filter(([k]) => k !== 'timer').map(([k, t]) => `<option value="tool:${k}">${esc(t.label)}</option>`).join('')}</optgroup>
-          <optgroup label="🩺 Fizjo (zestaw jako punkt treningu)">${PHYSIO_SETS.map((p) => `<option value="physio:${p.id}">${p.icon} ${esc(p.name)}</option>`).join('')}</optgroup>
-        </select>
-      </label>
+      <button type="button" class="btn ghost picker-open-btn" id="exPick">+ Dodaj ćwiczenie…</button>
       <label class="field" id="planPickBox" hidden><span class="sr-only">Dodaj dzień z planu</span>
         <select id="planPick"></select>
       </label>
@@ -531,10 +521,16 @@ export function renderJournal(view) {
       toast(added ? `Dodano ${added} poz. z planu` : 'Te pozycje już są na liście');
     });
 
-    view.querySelector('#exPick').addEventListener('change', (e) => {
-      const val = e.target.value;
-      e.target.value = '';
-      if (!val) return;
+    view.querySelector('#exPick').addEventListener('click', () => {
+      openPicker({
+        entries: pickerEntries({ sessions: getState().sessions, custom: getState().customExercises, timerPresets: timerPresets(), tools: TOOLS, physio: PHYSIO_SETS }),
+        sessions: getState().sessions,
+        onPick: addPick,
+      });
+    });
+    // Dodanie pozycji wybranej w panelu; false = nic nie dodano (panel nie pokaże „Dodano”).
+    function addPick(val) {
+      if (!val) return false;
       let name;
       let bodyweight;
       let libSets = null; // domyślne serie z biblioteki, gdy ćwiczenia nie było jeszcze w dzienniku
@@ -542,34 +538,37 @@ export function renderJournal(view) {
         // Pozycja czekająca na sesję z timera / prób / MoonBoard – po zapisie tam odhaczy się sama.
         // Kilka bloków zwisów można przeplatać z innymi ćwiczeniami – każdy jest osobną pozycją.
         const [tool, presetId] = val.slice(5).split(':');
-        if (!TOOLS[tool]) return;
+        if (!TOOLS[tool]) return false;
         const ord = nextOrd(draftEx, draftItems);
         draftItems.push(tool === 'timer'
           ? timerItem(presetId ? timerPresets().find((p) => p.id === presetId) : null, ord)
           : { text: TOOLS[tool].label, done: false, tool, ord });
-        return draw();
+        draw();
+        return true;
       }
       if (val.startsWith('physio:')) {
         // Zestaw fizjo jako punkt treningu: pozycja do odhaczenia z linkiem „Ćwicz ze mną” na liście.
         const set = physioSet(val.slice(7));
-        if (!set) return;
+        if (!set) return false;
         const text = `🩺 Fizjo: ${set.name}`;
-        if (draftItems.some((x) => x.physio === set.id)) return toast('Ten zestaw jest już na liście');
+        if (draftItems.some((x) => x.physio === set.id)) { toast('Ten zestaw jest już na liście'); return false; }
         draftItems.push({ text, done: false, physio: set.id, ord: nextOrd(draftEx, draftItems) });
-        return draw();
+        draw();
+        return true;
       }
       if (val === '__new') {
         name = prompt('Nazwa ćwiczenia:')?.trim();
-        if (!name) return;
+        if (!name) return false;
         bodyweight = confirm('Ćwiczenie z masą ciała (kg to dociążenie, liczymy % masy ciała)?\nAnuluj = ćwiczenie z ciężarem (kg to ciężar sztangi/hantli).');
       } else if (val.startsWith('lib:')) {
         const lib = findExercise(val.slice(4), getState().customExercises);
-        if (!lib) return;
+        if (!lib) return false;
         if (lib.kind !== 'sets') {
           // Bez serii (timer, czas, na ścianie): dopisujemy linię do notatki.
           const text = `${lib.name} – ${lib.dose}`;
           draftItems.push({ text, done: false, ...(lib.kind === 'timer' ? { tool: 'timer', preset: `lib-${lib.id}` } : {}), ord: nextOrd(draftEx, draftItems) });
-          return draw();
+          draw();
+          return true;
         }
         name = lib.name;
         bodyweight = !!lib.sets.bodyweight;
@@ -583,7 +582,8 @@ export function renderJournal(view) {
       const sets = last ? last.exercise.sets.map((s) => ({ ...s })) : libSets || [{ reps: 5, added_kg: 0 }];
       draftEx.push({ name, bodyweight: last ? !!last.exercise.bodyweight : bodyweight, done: false, sets, ord: nextOrd(draftEx, draftItems) });
       draw();
-    });
+      return true;
+    }
 
     // ---------- Droga / boulder jako pozycja treningu ----------
     const ascBox = view.querySelector('#ascBox');

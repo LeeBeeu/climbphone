@@ -26,7 +26,7 @@ const ASSETS = [
   'js/today.js',
   'js/today-calc.js',
   'js/records.js',
-  'js/journal-calc.js',
+  'js/journal-calc.js', 'js/picker.js', 'js/picker-calc.js',
   'js/store.js',
   'js/ui.js',
   'js/grades.js',

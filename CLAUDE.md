@@ -77,6 +77,13 @@ Synchronizacja: [docs/firebase.md](docs/firebase.md).
 
 ## Stan i otwarte sprawy (grudzień 2026)
 
+- Wersja v58 (24.12.2026): panel wyboru ćwiczeń (wariant A z gwiazdkami z C). „+ Dodaj ćwiczenie…” w Dzienniku
+  (zamiast listy rozwijanej `#exPick`; obsługa w `addPick(val)` – te same wartości lib:/name:/tool:/physio:/__new)
+  i w Trening → Najbliższy trening (`#openPicker`; stary wybierak wielokrotny `picker` w session.js nieużywany).
+  `picker.js` (panel od dołu, `openPicker({entries, sessions, onPick})`, dodaje od razu, „Gotowe” zamyka),
+  `picker-calc.js` (`pickerEntries`, `filterEntries` – bez polskich znaków i myślników, `CHIPS`, `topEntries` –
+  5 najczęstszych z 120 dni bez ulubionych, `toggleFav`); ulubione w `settings.pickerFavs` (synchronizowane).
+  No-hangi: nazwy zaczynają się od „No-hang –” (jedna ręka, obie ręce – nowe `noHang_two`, szczypanie).
 - Wersja v57 (24.12.2026, potwierdzona na telefonie): bloki zwisów w treningu. Dziennik: grupa „⏱ Zwisy z timerem” w wyborze ćwiczeń
   (dowolny protokół albo konkretny – wbudowany/własny), można dodać wiele razy (bez blokady powtórzeń); pozycja
   `{ text: '⏱ nazwa', tool: 'timer', preset: id }` (`timerItem` w journal-calc.js, `preset` zachowuje `cleanItems`;
